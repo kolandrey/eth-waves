@@ -33,12 +33,14 @@ jobs:
           python -m pip install -q pillow
           test -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf || sudo apt-get install -y -q fonts-dejavu-core
       - name: Build
+        id: build
         env:
           WATCHER_URL: ${{ secrets.WATCHER_URL }}
         run: |
-          test -n "$WATCHER_URL" || { echo "secret WATCHER_URL is not set yet"; exit 1; }
+          if [ -z "$WATCHER_URL" ]; then echo "secret WATCHER_URL is not set yet: nothing to do"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           python site/build.py --prev prev --out out
       - name: Publish to branch gh-pages (one commit, replaced every time)
+        if: steps.build.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
