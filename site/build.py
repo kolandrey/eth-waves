@@ -9,7 +9,7 @@ the owner's fixed rules (stop behind C, breakeven after the five's end, targets 
   python site/build.py --prev prev_dir --out out_dir
 prev_dir = the previous build (branch `status`), may be missing. out_dir = the new build.
 """
-import argparse, html, json, os, shutil, sys, time
+import argparse, html, json, os, shutil, sys, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -35,6 +35,39 @@ def now_ms():
 
 def ts(ms, f='%d.%m %H:%M'):
     return chart.fmt_t(ms, TZ, f)
+
+
+def health(d, st):
+    """Lights for the page header: 0 = fine, 1 = attention, 2 = broken. Only reads what the watcher reports."""
+    try:
+        with urllib.request.urlopen(mon.url(), timeout=40) as r:
+            g = json.loads(r.read().decode('utf-8'))
+    except Exception:
+        g = {}
+    now = d.get('now') or now_ms()
+    mins = lambda ms: int(round(ms / 60000.0))
+    o = []
+    age = (now - d['lastTick']) / 1000.0 if d.get('lastTick') else 1e9
+    o.append(('Сторож уровней', 0 if age < 240 else 1 if age < 900 else 2,
+              'проверяет цену каждую минуту · последняя проверка %s назад' % ('%d с' % age if age < 120 else '%d мин' % (age / 60)) if age < 1e8 else 'нет данных о проверках'))
+    pe = g.get('price_err')
+    o.append(('Цена с биржи', 2 if pe is None or pe >= 5 else 1 if pe else 0, 'идёт без сбоев' if pe == 0 else 'нет ответа сторожа' if pe is None else 'сбой: %d минут без цены' % pe))
+    try:
+        la = now - chart.parse_t(st.get('updated'), TZ)
+        o.append(('Взгляд на график', 0 if la < 150 * 60000 else 1 if la < 300 * 60000 else 2,
+                  'последний в %s (%d мин назад) · сегодня %s из %s' % (ts(now - la, '%H:%M'), mins(la), d.get('fires', '?'), d.get('maxFires', '?'))))
+    except Exception:
+        o.append(('Взгляд на график', 2, 'нет времени последнего взгляда'))
+    late = now - d['nextLookAt'] if d.get('nextLookAt') else 0
+    if d.get('fires', 0) >= d.get('maxFires', 48):
+        o.append(('Побудка взгляда', 1, 'дневной потолок взглядов исчерпан, новые — завтра'))
+    elif late > 12 * 60000 or g.get('fire_token_set') is False:
+        o.append(('Побудка взгляда', 2, 'сторож не может разбудить взгляд уже %d мин — нужен новый ключ побудки' % mins(late)))
+    else:
+        o.append(('Побудка взгляда', 0, 'работает' + (' · следующий взгляд по будильнику через %d мин' % mins(-late) if late < 0 else '')))
+    tg = g.get('bot_token_set') and g.get('chat_linked')
+    o.append(('Telegram-бот', 0 if tg else 2, 'подключён' if tg else 'не подключён'))
+    return o
 
 
 def look_t(u):
@@ -192,6 +225,8 @@ def plan_rows(rec, price=None):
 def block(rec, price=None):
     sc = rec['snap']; ttl = sc.get('title') or sc['id']
     o = ['<article class="card %s">' % rec['dir'], '<h3><span class="tag">%s</span> %s</h3>' % (side(rec), esc(ttl))]
+    if rec.get('pic'):                               # owner: the chart first, the numbers after it
+        o.append('<a class="pic" href="img/%s.png?v=%d"><img loading="lazy" src="img/%s.png?v=%d" alt="%s"></a>' % (rec['key'], rec['last_seen'] // 60000, rec['key'], rec['last_seen'] // 60000, esc(ttl)))
     if rec['status'] == 'potential':
         o.append('<p class="lead">Фаза: <b>%s</b></p>' % esc(PHASE.get(sc.get('phase'), sc.get('phase'))))
     if rec['status'] == 'no_entry':
@@ -204,8 +239,6 @@ def block(rec, price=None):
     rows = plan_rows(rec, price)
     if rows:
         o.append('<table class="kv">' + ''.join('<tr><th>%s</th><td class="%s">%s</td></tr>' % (esc(a), c, esc(b)) for a, b, c in rows) + '</table>')
-    if rec.get('pic'):
-        o.append('<a href="img/%s.png?v=%d"><img loading="lazy" src="img/%s.png?v=%d" alt="%s"></a>' % (rec['key'], rec['last_seen'] // 60000, rec['key'], rec['last_seen'] // 60000, esc(ttl)))
     o.append('<p class="meta">сетап %s · замечен %s · обновлён %s</p></article>' % (rec['key'], ts(rec['first_seen']), ts(rec['last_seen'])))
     return '\n'.join(o)
 
@@ -230,7 +263,10 @@ img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(
 .meta,footer{color:var(--mut);font-size:13px}.meta{margin:10px 0 0}footer{max-width:1100px;margin:0 auto;padding:0 16px 30px}
 ul{padding-left:20px;margin:0}li{margin:0 0 6px}.big{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}
 .big div{flex:1 1 200px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}.big span{display:block;color:var(--mut);font-size:13px}.big b{font-size:24px}
-.empty{color:var(--mut);padding:20px 0}.scroll{overflow-x:auto}
+.hl{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 12px}.hl summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hl summary::-webkit-details-marker{display:none}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--up);flex:none;box-shadow:0 0 0 4px rgba(8,153,129,.18)}.s1 .dot,.dot.s1{background:#f5a623;box-shadow:0 0 0 4px rgba(245,166,35,.2)}.s2 .dot,.dot.s2{background:var(--dn);box-shadow:0 0 0 4px rgba(242,54,69,.2)}
+.hl small{font-weight:400;color:var(--mut)}.hl table{margin:0;font-size:14px}.hl td{padding:6px 14px}.hl td:first-child{white-space:nowrap}.hl .dot{display:inline-block;width:9px;height:9px;box-shadow:none;margin-right:8px}
+.pic{display:block;margin:0 0 14px}.empty{color:var(--mut);padding:20px 0}.scroll{overflow-x:auto}
 """
 
 JS = """
@@ -239,6 +275,13 @@ function go(id){var ok=false;ss.forEach(function(s){var on=s.id==id;s.classList.
  if(!ok){id='work';ss[0].classList.add('on')}bs.forEach(function(b){b.classList.toggle('on',b.dataset.t==id)});}
 bs.forEach(function(b){b.onclick=function(){history.replaceState(null,'','#'+b.dataset.t);go(b.dataset.t);window.scrollTo(0,0)}});
 go((location.hash||'#work').slice(1));
+var hl=document.getElementById('hl'),built=+hl.dataset.t,base=+hl.dataset.s;
+function tick(){var m=Math.floor((Date.now()-built)/60000),lvl=base,site=document.getElementById('site'),sd=document.getElementById('sited');
+ var t=m<1?'только что':m<60?m+' мин назад':Math.floor(m/60)+' ч '+(m%60)+' мин назад',sl=m<=40?0:m<=90?1:2;
+ site.textContent=(sl?'не обновляется: ':'обновляется каждые 15 минут · ')+'последнее обновление '+t;sd.className='dot s'+sl;if(sl>lvl)lvl=sl;
+ hl.className='hl s'+lvl;document.getElementById('hlt').textContent=lvl==0?'Все системы работают':lvl==1?'Есть замечание':'Есть сбой';
+ document.getElementById('hla').textContent='обновлено '+t+(sl==2?' — данные на странице старые':'');}
+tick();setInterval(tick,30000);
 """
 
 
@@ -332,13 +375,18 @@ def main():
     s += '</article><h2>Счётчик сетапов</h2><article class="card plain"><table>' + ''.join('<tr><td>%s</td><td>%d</td></tr>' % x for x in (
         ('в работе', len(work)), ('потенциальных', len(pot)), ('снято без входа', len(noe)), ('отработало', len(done)))) + '</table><p class="meta">Архив ведётся с 20.12.2026.</p></article>'
 
+    hc = health(d, st); worst = max(x[1] for x in hc)
+    hbox = ('<details id="hl" class="hl s%d" data-t="%d" data-s="%d"><summary><span class="dot"></span><span id="hlt">%s</span><small id="hla"></small></summary><table>' % (
+        worst, now, worst, 'Все системы работают' if worst == 0 else 'Есть замечание' if worst == 1 else 'Есть сбой')
+            + ''.join('<tr><td><span class="dot s%d"></span>%s</td><td>%s</td></tr>' % (lv, esc(n), esc(t)) for n, lv, t in hc)
+            + '<tr><td><span id="sited" class="dot"></span>Сайт</td><td id="site"></td></tr></table></details>')
     tabs = [('work', 'В работе', len(work), w), ('pot', 'Потенциальные', len(pot), cards(pot, 'Сейчас потенциальных сетапов нет.')),
             ('noe', 'Без входа', len(noe), cards(noe, 'Пока таких нет.')), ('done', 'Отработали', len(done), cards(done, 'Закрытых сделок пока нет.')),
             ('stats', 'Статистика', None, s)]
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900"><title>Волны ETH — монитор</title><style>%s</style></head><body>' % CSS,
-            '<header><h1>Монитор волн ETH</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p></header>' % (
-                ts(now), num(price) if price else '—', esc(look_t(st.get('updated')))),
+            '<header><h1>Монитор волн ETH</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p>%s</header>' % (
+                ts(now), num(price) if price else '—', esc(look_t(st.get('updated'))), hbox),
             '<nav><div>' + ''.join('<button data-t="%s">%s%s</button>' % (i, t, '' if n is None else ' <b>%d</b>' % n) for i, t, n, _ in tabs) + '</div></nav><main>']
     page += ['<section id="%s">%s</section>' % (i, body) for i, _, _, body in tabs]
     page += ['</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer>',
