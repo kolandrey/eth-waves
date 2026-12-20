@@ -383,7 +383,9 @@ def main():
         recs = json.load(open(os.path.join(a.prev, 'setups.json'), encoding='utf-8'))
     except Exception:
         recs = []
-    live = [s for s in st.get('scenarios', []) if s.get('five') and s.get('dir')]
+    UNFINISHED = ('five_building', 'no_five')       # a five that is not complete yet is a discussion, not a setup: never on the page
+    live = [s for s in st.get('scenarios', []) if s.get('five') and s.get('dir') and s.get('phase') not in UNFINISHED]
+    recs = [r for r in recs if not (r['status'] == 'potential' and (r.get('snap') or {}).get('phase') in UNFINISHED)]
     seen = set()
     for sc in live:
         plan_e = (sc.get('plan') or {}).get('entry')
