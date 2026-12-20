@@ -59,13 +59,13 @@ def health(d, st):
     o = []
     age = (now - d['lastTick']) / 1000.0 if d.get('lastTick') else 1e9
     o.append(('Сторож уровней', 0 if age < 240 else 1 if age < 900 else 2,
-              'проверяет цену каждую минуту · последняя проверка %s назад' % ('%d с' % age if age < 120 else '%d мин' % (age / 60)) if age < 1e8 else 'нет данных о проверках'))
+              'проверяет цену каждую минуту · последняя проверка в %s' % ts(d['lastTick'], '%H:%M') if age < 1e8 else 'нет данных о проверках'))
     pe = g.get('price_err')
     o.append(('Цена с биржи', 2 if pe is None or pe >= 5 else 1 if pe else 0, 'идёт без сбоев' if pe == 0 else 'нет ответа сторожа' if pe is None else 'сбой: %d минут без цены' % pe))
     try:
         la = now - chart.parse_t(st.get('updated'), TZ)
         o.append(('Взгляд на график', 0 if la < 150 * 60000 else 1 if la < 300 * 60000 else 2,
-                  'последний в %s (%d мин назад) · сегодня %s из %s' % (ts(now - la, '%H:%M'), mins(la), d.get('fires', '?'), d.get('maxFires', '?'))))
+                  'последний в %s · сегодня %s из %s' % (ts(now - la, '%H:%M'), d.get('fires', '?'), d.get('maxFires', '?'))))
     except Exception:
         o.append(('Взгляд на график', 2, 'нет времени последнего взгляда'))
     late = now - d['nextLookAt'] if d.get('nextLookAt') else 0
@@ -74,7 +74,7 @@ def health(d, st):
     elif late > 12 * 60000 or g.get('fire_token_set') is False:
         o.append(('Побудка взгляда', 2, 'сторож не может разбудить взгляд уже %d мин — нужен новый ключ побудки' % mins(late)))
     else:
-        o.append(('Побудка взгляда', 0, 'работает' + (' · следующий взгляд по будильнику через %d мин' % mins(-late) if late < 0 else '')))
+        o.append(('Побудка взгляда', 0, 'работает' + (' · следующий взгляд по будильнику в %s' % ts(d['nextLookAt'], '%H:%M') if late < 0 else '')))
     tg = g.get('bot_token_set') and g.get('chat_linked')
     o.append(('Telegram-бот', 0 if tg else 2, 'подключён' if tg else 'не подключён'))
     return o
