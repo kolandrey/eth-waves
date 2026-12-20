@@ -274,7 +274,7 @@ img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(
 ul{padding-left:20px;margin:0}li{margin:0 0 6px}.big{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}
 .big div{flex:1 1 200px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}.big span{display:block;color:var(--mut);font-size:13px}.big b{font-size:24px}
 .hl{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 12px}.hl summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hl summary::-webkit-details-marker{display:none}
-.dot{width:12px;height:12px;border-radius:50%;background:var(--up);flex:none;box-shadow:0 0 0 4px rgba(8,153,129,.18)}.s1 .dot,.dot.s1{background:#f5a623;box-shadow:0 0 0 4px rgba(245,166,35,.2)}.s2 .dot,.dot.s2{background:var(--dn);box-shadow:0 0 0 4px rgba(242,54,69,.2)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--up);flex:none;box-shadow:0 0 0 4px rgba(8,153,129,.18)}.hl.s1>summary .dot,.dot.s1{background:#f5a623;box-shadow:0 0 0 4px rgba(245,166,35,.2)}.hl.s2>summary .dot,.dot.s2{background:var(--dn);box-shadow:0 0 0 4px rgba(242,54,69,.2)}
 .hl small{font-weight:400;color:var(--mut)}.hl table{margin:0;font-size:14px}.hl td{padding:6px 14px}.hl td:first-child{white-space:nowrap}.hl .dot{display:inline-block;width:9px;height:9px;box-shadow:none;margin-right:8px}
 .pic{display:block;margin:0 0 14px}.empty{color:var(--mut);padding:20px 0}.scroll{overflow-x:auto}
 """
@@ -287,8 +287,8 @@ bs.forEach(function(b){b.onclick=function(){history.replaceState(null,'','#'+b.d
 go((location.hash||'#work').slice(1));
 var hl=document.getElementById('hl'),built=+hl.dataset.t,base=+hl.dataset.s;
 function tick(){var m=Math.floor((Date.now()-built)/60000),lvl=base,site=document.getElementById('site'),sd=document.getElementById('sited');
- var t=m<1?'только что':m<60?m+' мин назад':Math.floor(m/60)+' ч '+(m%60)+' мин назад',sl=m<=40?0:m<=90?1:2;
- site.textContent=(sl?'не обновляется: ':'обновляется каждые 15 минут · ')+'последнее обновление '+t;sd.className='dot s'+sl;if(sl>lvl)lvl=sl;
+ var t=m<1?'только что':m<60?m+' мин назад':Math.floor(m/60)+' ч '+(m%60)+' мин назад',sl=m<=50?0:m<=120?1:2;
+ site.textContent=(sl==2?'не обновляется: ':sl==1?'обновление задерживается: ':'обновляется примерно каждые 15 минут · ')+'последнее обновление '+t;sd.className='dot s'+sl;if(sl>lvl)lvl=sl;
  hl.className='hl s'+lvl;document.getElementById('hlt').textContent=lvl==0?'Все системы работают':lvl==1?'Есть замечание':'Есть сбой';
  document.getElementById('hla').textContent='обновлено '+t+(sl==2?' — данные на странице старые':'');}
 tick();setInterval(tick,30000);
