@@ -39,15 +39,21 @@ jobs:
         run: |
           if [ -z "$WATCHER_URL" ]; then echo "secret WATCHER_URL is not set yet: nothing to do"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           python site/build.py --prev prev --out out --who claude
-      - name: Build the GPT page (its own watcher; a failure here must not stop the Claude page)
+      - name: Build the GPT page (its state is a file in its private repository; a failure here must not stop the Claude page)
         if: steps.build.outputs.skip != '1'
         env:
-          WATCHER_URL: ${{ secrets.WATCHER_URL_GPT }}
+          GPT_STATE_TOKEN: ${{ secrets.GPT_STATE_TOKEN }}
+          GPT_STATE_REPO: kolandrey/wave-monitor-gpt
         run: |
-          if [ -z "$WATCHER_URL" ]; then python site/build.py --out out/gpt --who gpt --placeholder; exit 0; fi
-          if ! python site/build.py --prev prev/gpt --out out/gpt --who gpt; then
+          if [ -z "$GPT_STATE_TOKEN" ]; then python site/build.py --out out/gpt --who gpt --placeholder; exit 0; fi
+          ok=1
+          curl -sf -H "Authorization: Bearer $GPT_STATE_TOKEN" -H "Accept: application/vnd.github.raw+json" \
+            "https://api.github.com/repos/$GPT_STATE_REPO/contents/live/plan.json?ref=main" -o gpt_state.json || ok=0
+          if [ "$ok" = "1" ]; then python site/build.py --prev prev/gpt --out out/gpt --who gpt --state-file gpt_state.json || ok=0; fi
+          rm -f gpt_state.json
+          if [ "$ok" = "0" ]; then
             rm -rf out/gpt
-            if [ -f prev/gpt/index.html ]; then cp -r prev/gpt out/gpt; echo "GPT page: build failed, the previous one is kept";
+            if [ -f prev/gpt/setups.json ]; then cp -r prev/gpt out/gpt; echo "GPT page: build failed, the previous one is kept";
             else python site/build.py --out out/gpt --who gpt --placeholder; fi
           fi
       - name: Publish to branch gh-pages (one commit, replaced every time)

@@ -82,6 +82,52 @@ def health(d, st):
     return o
 
 
+def adapt_file(path, now):
+    """The GPT monitor keeps its state in a file (live/plan.json of its private repository), not at a watcher.
+    Bring it to the shape the rest of this script expects. Nothing about waves is decided here."""
+    import datetime
+    p = json.load(open(path, encoding='utf-8'))
+    st = p.get('state') or {}
+    ms = lambda iso: int(datetime.datetime.fromisoformat(str(iso).replace('Z', '+00:00')).timestamp() * 1000)
+    try:
+        st['updated'] = chart.fmt_t(ms(st.get('updated') or p.get('reviewedUTC')), TZ)
+    except Exception:
+        pass
+    for sc in st.get('scenarios') or []:
+        if isinstance(sc.get('dir'), str):
+            sc['dir'] = sc['dir'].lower()
+    jr = []
+    for j in st.get('journal') or []:
+        if isinstance(j, dict):
+            try:
+                jr.append('%s %s' % (ts(ms(j.get('reviewedUTC'))), j.get('text', '')))
+            except Exception:
+                jr.append(str(j.get('text', '')))
+        else:
+            jr.append(str(j))
+    st['journal'] = jr
+    price = p.get('price')
+    try:
+        price = chart.fetch('ETHUSDT', '1m', 2, None)[-1][4]
+    except Exception:
+        pass
+    return {'ok': True, 'state': st, 'price': price, 'levels': p.get('levels') or [], 'now': now, 'from_file': True}
+
+
+def health_file(d, st):
+    now = d['now']; o = []
+    try:
+        la = now - chart.parse_t(st.get('updated'), TZ)
+        day = (st.get('looks_by_day') or {}).get(ts(now, '%Y-%m-%d'), '?')
+        o.append(('Взгляд на график', 0 if la < 150 * 60000 else 1 if la < 300 * 60000 else 2, 'последний в %s · сегодня %s' % (ts(now - la, '%H:%M'), day)))
+    except Exception:
+        o.append(('Взгляд на график', 2, 'нет времени последнего взгляда'))
+    o.append(('Расписание взглядов', 0, 'каждые 2 часа; побудки по уровням у этого монитора нет'))
+    o.append(('Сторож уровней', 0, 'нет: уровни проверяются только во время взгляда'))
+    o.append(('Сигнал в Telegram', 0, 'приходит только по готовому плану; с сайта не проверяется'))
+    return o
+
+
 def look_t(u):
     try:
         return ts(chart.parse_t(u, TZ))
@@ -320,15 +366,15 @@ def placeholder(a):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--prev', default='prev'); ap.add_argument('--out', default='out')
-    ap.add_argument('--who', default='claude', choices=sorted(WHO)); ap.add_argument('--placeholder', action='store_true')
+    ap.add_argument('--who', default='claude', choices=sorted(WHO)); ap.add_argument('--placeholder', action='store_true'); ap.add_argument('--state-file')
     a = ap.parse_args()
     if a.placeholder:
         return placeholder(a)
     now = now_ms()
     try:
-        d = mon.call({'a': 'get'})
+        d = adapt_file(a.state_file, now) if a.state_file else mon.call({'a': 'get'})
     except Exception as ex:
-        sys.exit('cannot reach the watcher: ' + type(ex).__name__)
+        sys.exit('cannot read the state: ' + type(ex).__name__)
     if not d.get('ok') or not d.get('state'):
         sys.exit('no state from the watcher: site left as it was')
     st = d['state']; price = d.get('price')
@@ -424,7 +470,7 @@ def main():
     s += '</article><h2>Счётчик сетапов</h2><article class="card plain"><table>' + ''.join('<tr><td>%s</td><td>%d</td></tr>' % x for x in (
         ('в работе', len(work)), ('потенциальных', len(pot)), ('снято без входа', len(noe)), ('отработало', len(done)))) + '</table><p class="meta">Архив ведётся с 20.12.2026.</p></article>'
 
-    hc = health(d, st); worst = max(x[1] for x in hc)
+    hc = health_file(d, st) if d.get('from_file') else health(d, st); worst = max(x[1] for x in hc)
     hbox = ('<details id="hl" class="hl s%d" data-t="%d" data-s="%d"><summary><span class="dot"></span><span id="hlt">%s</span><small id="hla"></small></summary><table>' % (
         worst, now, worst, 'Все системы работают' if worst == 0 else 'Есть замечание' if worst == 1 else 'Есть сбой')
             + ''.join('<tr><td><span class="dot s%d"></span>%s</td><td>%s</td></tr>' % (lv, esc(n), esc(t)) for n, lv, t in hc)
