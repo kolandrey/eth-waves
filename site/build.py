@@ -12,6 +12,13 @@ prev_dir = the previous build (branch `status`), may be missing. out_dir = the n
 import argparse, html, json, os, shutil, sys, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+import re
+_u = os.environ.get('WATCHER_URL', '')
+_m = re.search(r'https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec', _u)
+print('watcher address: %d chars given, %s' % (len(_u), 'recognised' if _m else 'NOT recognised (expected https://script.google.com/macros/s/.../exec)'))
+if _m:
+    os.environ['WATCHER_URL'] = _m.group(0)      # tolerate quotes, spaces or a whole pasted line around the address
 sys.path.insert(0, os.path.dirname(HERE))
 import chart, mon  # noqa: E402
 
@@ -289,7 +296,10 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--prev', default='prev'); ap.add_argument('--out', default='out')
     a = ap.parse_args()
     now = now_ms()
-    d = mon.call({'a': 'get'})
+    try:
+        d = mon.call({'a': 'get'})
+    except Exception as ex:
+        sys.exit('cannot reach the watcher: ' + type(ex).__name__)
     if not d.get('ok') or not d.get('state'):
         sys.exit('no state from the watcher: site left as it was')
     st = d['state']; price = d.get('price')
