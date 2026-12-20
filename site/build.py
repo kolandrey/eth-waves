@@ -16,6 +16,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 import re
 _u = os.environ.get('WATCHER_URL', '')
 _m = re.search(r'https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec', _u)
+_i = None if _m else re.search(r'AKfycb[A-Za-z0-9_-]{50,}', _u)      # only the deployment id was pasted
+if _i:
+    _m = re.match('.*', 'https://script.google.com/macros/s/' + _i.group(0) + '/exec')
 print('watcher address: %d chars given, %s' % (len(_u), 'recognised' if _m else 'NOT recognised (expected https://script.google.com/macros/s/.../exec)'))
 if _m:
     os.environ['WATCHER_URL'] = _m.group(0)      # tolerate quotes, spaces or a whole pasted line around the address
