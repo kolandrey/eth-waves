@@ -314,7 +314,17 @@ def main():
     live = [s for s in st.get('scenarios', []) if s.get('five') and s.get('dir')]
     seen = set()
     for sc in live:
+        plan_e = (sc.get('plan') or {}).get('entry')
+        if sc.get('phase') == 'in_trade' and any(r['status'] == 'done' and same(r, sc) and (r['snap'].get('plan') or {}).get('entry') == plan_e for r in recs):
+            continue                                # this trade is already closed in the archive; the look just has not dropped it yet
         rec = next((r for r in recs if r['status'] in ('potential', 'in_trade') and same(r, sc)), None)
+        if rec and rec['status'] == 'in_trade' and sc.get('phase') != 'in_trade':
+            try:                                    # same five, new reading: close the books on the taken trade first
+                simulate(rec, now)
+            except Exception as ex:
+                print('simulate failed', rec['key'], type(ex).__name__)
+            if rec.get('sim') and rec['sim']['closed']:
+                rec['status'] = 'done'; rec['fresh'] = True; rec = None
         if not rec:
             rec = {'key': key_of(sc), 'sid': sc['id'], 'dir': sc['dir'], 'status': 'potential', 'first_seen': now, 'phases': []}
             if any(r['key'] == rec['key'] for r in recs):
