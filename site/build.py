@@ -1,0 +1,352 @@
+# -*- coding: utf-8 -*-
+"""Builds the owner's status site (one index.html with tabs + pictures) from what the looks saved. BOOKKEEPING ONLY.
+
+It decides nothing about waves: every wave point, entry, stop and target is taken from the monitor's state exactly
+as the look wrote it. This script only (1) keeps an archive of setups, (2) follows a taken setup on 1m candles with
+the owner's fixed rules (stop behind C, breakeven after the five's end, targets 100/161.8/261.8%) and adds up R,
+(3) draws the saved marking with chart.py, (4) writes the pages.
+
+  python site/build.py --prev prev_dir --out out_dir
+prev_dir = the previous build (branch `status`), may be missing. out_dir = the new build.
+"""
+import argparse, html, json, os, shutil, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+import chart, mon  # noqa: E402
+
+TZ = 1
+M1 = 60000
+NAMES = ['100%', '161,8%', '261,8%']
+FRACS = {'v1': [0.25, 0.75, 0.0], 'v2': [0.25, 0.25, 0.5]}
+
+
+def num(x, d=2):
+    return ('%.*f' % (d, x)).replace('.', ',')
+
+
+def rr(x):
+    return ('%+.1f' % x).replace('.', ',') + ' R'
+
+
+def now_ms():
+    return int(time.time() * 1000)
+
+
+def ts(ms, f='%d.%m %H:%M'):
+    return chart.fmt_t(ms, TZ, f)
+
+
+def look_t(u):
+    try:
+        return ts(chart.parse_t(u, TZ))
+    except Exception:
+        return str(u or '—')
+
+
+def candles_1m(start_ms, end_ms):
+    """Closed 1m candles with open time in [start_ms, end_ms), oldest first."""
+    out, end = [], end_ms
+    for _ in range(12):
+        n = min(1500, int((end - start_ms) / M1) + 3)
+        if n <= 0:
+            break
+        k = chart.fetch('ETHUSDT', '1m', n, end)
+        if not k:
+            break
+        out = [c for c in k if c[0] >= start_ms] + out
+        if k[0][0] <= start_ms or len(k) < 2:
+            break
+        end = k[0][0] - 1
+        time.sleep(0.3)
+    seen, res = set(), []
+    for c in sorted(out):
+        if c[0] not in seen and c[0] + M1 <= end_ms:
+            seen.add(c[0]); res.append(c)
+    return res
+
+
+def key_of(sc):
+    st = sc['five'].get('start') or sc['five'].get('i')
+    return '%s-%s' % (sc['dir'], st[0].replace('-', '').replace(' ', '-').replace(':', '')[4:])
+
+
+def same(rec, sc):
+    a, b = rec['snap']['five'], sc['five']
+    if rec['dir'] != sc['dir']:
+        return False
+    return (a.get('start') or [0])[0] == (b.get('start') or [1])[0] or (a.get('v') or [0])[0] == (b.get('v') or [1])[0]
+
+
+def targets_of(sc):
+    plan = sc.get('plan') or {}
+    t = list(plan.get('targets') or [])
+    five = sc['five']
+    c = (sc.get('abc') or {}).get('C')
+    if len(t) < 3 and isinstance(c, list) and five.get('start') and five.get('v'):
+        ln = abs(five['v'][1] - five['start'][1]); sg = 1 if sc['dir'] == 'long' else -1
+        t = t + [round(c[1] + sg * ln * m, 2) for m in (1.0, 1.618, 2.618)][len(t):]
+    return t[:3]
+
+
+def simulate(rec, now):
+    """Follows a taken setup candle by candle. Prices and rules come from the saved plan."""
+    sc = rec['snap']; plan = sc['plan']; long = rec['dir'] == 'long'
+    e, s0 = float(plan['entry']), float(plan['stop']); risk = abs(e - s0)
+    tg = targets_of(sc)
+    be_at = float(plan.get('breakeven_at') or sc['five'].get('v', sc['five'].get('end'))[1])
+    sim = rec.get('sim')
+    if not sim:
+        c = (sc.get('abc') or {}).get('C')
+        start = chart.parse_t(c[0], TZ) if isinstance(c, list) else now - 3600000
+        k = candles_1m(start, now)
+        hit = [x for x in k if (x[2] >= e if long else x[3] <= e)]
+        if not hit:
+            return
+        sim = {'entry_t': hit[0][0], 't': hit[0][0], 'stop': s0, 'be': False, 'next': 0, 'hits': [], 'closed': None,
+               'v1': {'left': 1.0, 'R': 0.0}, 'v2': {'left': 1.0, 'R': 0.0}}
+        k = [x for x in k if x[0] > sim['t']]
+        rec['entry_time'] = chart.fmt_t(sim['entry_t'], TZ)
+    else:
+        k = candles_1m(sim['t'] + M1, now) if not sim['closed'] else []
+    pnl = lambda p: ((p - e) if long else (e - p)) / risk
+    for (t, o, h, l, c) in k:
+        sim['t'] = t
+        if sim['closed']:
+            break
+        if (l <= sim['stop']) if long else (h >= sim['stop']):          # stop first: the careful reading of a candle
+            for v in ('v1', 'v2'):
+                sim[v]['R'] += sim[v]['left'] * pnl(sim['stop']); sim[v]['left'] = 0.0
+            sim['hits'].append(['безубыток' if sim['be'] else 'стоп', t, sim['stop']])
+            sim['closed'] = t
+            break
+        while sim['next'] < len(tg) and ((h >= tg[sim['next']]) if long else (l <= tg[sim['next']])):
+            i = sim['next']
+            for v in ('v1', 'v2'):
+                f = min(FRACS[v][i], sim[v]['left'])
+                sim[v]['R'] += f * pnl(tg[i]); sim[v]['left'] = round(sim[v]['left'] - f, 6)
+            sim['hits'].append(['цель ' + NAMES[i], t, tg[i]])
+            sim['next'] += 1
+        if sim['v2']['left'] <= 0:
+            sim['closed'] = t
+            break
+        if not sim['be'] and ((h >= be_at) if long else (l <= be_at)):
+            sim['be'] = True; sim['stop'] = e
+    rec['sim'] = sim
+
+
+def draw(rec, path, end=None):
+    sc = dict(rec['snap'])
+    if rec.get('entry_time'):
+        sc['entry_time'] = rec['entry_time']
+    if rec['status'] in ('in_trade', 'done') and sc.get('plan'):
+        sc['phase'] = 'in_trade'
+    tmp = path + '.json'
+    json.dump({'scenarios': [sc]}, open(tmp, 'w', encoding='utf-8'), ensure_ascii=False)
+    a = argparse.Namespace(state=tmp, id=sc['id'], tz=TZ, symbol='ETHUSDT', tf='5m', bars=300, end=end, spec=None, out=path,
+                           pad=0.12, width=1500, height=900)
+    try:
+        chart.scen(a)
+        ok = True
+    except BaseException as ex:  # a picture must never stop the page
+        print('picture failed', rec['key'], type(ex).__name__); ok = False
+    os.remove(tmp)
+    return ok
+
+
+PHASE = {'wait_618': 'пятёрка есть, жду откат к 0,618', 'at_618': 'цена у 0,618, читаю A-B-C', 'plan': 'план готов, жду слом',
+         'in_trade': 'в сделке', 'no_five': 'пятёрки нет'}
+
+
+def esc(x):
+    return html.escape(str(x), quote=True)
+
+
+def side(rec):
+    return 'ЛОНГ' if rec['dir'] == 'long' else 'ШОРТ'
+
+
+def plan_rows(rec, price=None):
+    sc = rec['snap']; plan = sc.get('plan') or {}
+    if not plan.get('entry'):
+        return []
+    e, s = float(plan['entry']), float(plan['stop']); risk = abs(e - s); long = rec['dir'] == 'long'
+    tg = targets_of(sc)
+    o = [('Вход (слом)', num(e) + ((' · ' + ts(chart.parse_t(rec['entry_time'], TZ))) if rec.get('entry_time') else ''), ''),
+         ('Стоп', '%s (риск %s = %s%%)' % (num(s), num(risk), num(risk / e * 100)), '')]
+    for i, t in enumerate(tg):
+        o.append(('Цель ' + NAMES[i], '%s (%s)' % (num(t), rr(abs(t - e) / risk)), ''))
+    sim = rec.get('sim')
+    if sim:
+        o.append(('Стоп сейчас', 'в безубытке (%s)' % num(e) if sim['be'] else num(sim['stop']), ''))
+        o.append(('Что сработало', ', '.join('%s (%s)' % (h[0], ts(h[1])) for h in sim['hits']) or 'пока ничего', ''))
+        if price and not sim['closed']:
+            u = ((price - e) if long else (e - price)) / risk
+            o.append(('Сейчас на бумаге', '%s при цене %s' % (rr(u), num(price)), 'pos' if u > 0 else 'neg'))
+        for v, nm in (('v1', 'Вариант №1 (25/75)'), ('v2', 'Вариант №2 (25/25/50)')):
+            x = sim[v]
+            o.append((nm, 'взято %s, в рынке %d%% позиции' % (rr(x['R']), round(x['left'] * 100)), ''))
+    return o
+
+
+def block(rec, price=None):
+    sc = rec['snap']; ttl = sc.get('title') or sc['id']
+    o = ['<article class="card %s">' % rec['dir'], '<h3><span class="tag">%s</span> %s</h3>' % (side(rec), esc(ttl))]
+    if rec['status'] == 'potential':
+        o.append('<p class="lead">Фаза: <b>%s</b></p>' % esc(PHASE.get(sc.get('phase'), sc.get('phase'))))
+    if rec['status'] == 'no_entry':
+        o.append('<p class="lead">Снят без входа %s</p>' % ts(rec['closed_at']))
+    if rec['status'] == 'done':
+        sim = rec['sim']
+        o.append('<p class="lead">Закрыт %s. Итог: <b>Вариант №1 %s</b>, <b>Вариант №2 %s</b></p>' % (ts(sim['closed']), rr(sim['v1']['R']), rr(sim['v2']['R'])))
+    if sc.get('note'):
+        o.append('<p class="note">%s</p>' % esc(sc['note']))
+    rows = plan_rows(rec, price)
+    if rows:
+        o.append('<table class="kv">' + ''.join('<tr><th>%s</th><td class="%s">%s</td></tr>' % (esc(a), c, esc(b)) for a, b, c in rows) + '</table>')
+    if rec.get('pic'):
+        o.append('<a href="img/%s.png?v=%d"><img loading="lazy" src="img/%s.png?v=%d" alt="%s"></a>' % (rec['key'], rec['last_seen'] // 60000, rec['key'], rec['last_seen'] // 60000, esc(ttl)))
+    o.append('<p class="meta">сетап %s · замечен %s · обновлён %s</p></article>' % (rec['key'], ts(rec['first_seen']), ts(rec['last_seen'])))
+    return '\n'.join(o)
+
+
+CSS = """
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1c2330;--mut:#687385;--line:#e3e6ec;--acc:#2962ff;--up:#089981;--dn:#f23645}
+@media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#e8ebf1;--mut:#97a1b3;--line:#2b323f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 16px 0;max-width:1100px;margin:0 auto}h1{font-size:22px;margin:0 0 4px}.stamp{color:var(--mut);font-size:14px;margin:0 0 12px}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+nav div{max-width:1100px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 12px}
+nav button{font:inherit;font-weight:600;white-space:nowrap;border:0;background:none;color:var(--mut);padding:8px 12px;border-radius:8px;cursor:pointer}
+nav button.on{background:var(--acc);color:#fff}nav button b{font-weight:600;opacity:.75}
+main{max-width:1100px;margin:0 auto;padding:16px}section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--up);border-radius:12px;padding:16px;margin:0 0 18px}
+.card.short{border-left-color:var(--dn)}.card.plain{border-left-color:var(--line)}
+h2{font-size:18px;margin:22px 0 10px}h3{font-size:18px;margin:0 0 8px}.tag{font-size:12px;letter-spacing:.04em;padding:2px 8px;border-radius:6px;background:var(--up);color:#fff;vertical-align:middle}
+.short .tag{background:var(--dn)}.lead{margin:0 0 8px}.note{margin:0 0 12px;padding:8px 12px;border-left:3px solid var(--line);color:var(--mut)}
+table{border-collapse:collapse;width:100%;margin:0 0 12px;font-size:15px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.kv th{font-weight:500;color:var(--mut);width:40%}td.pos,.pos{color:var(--up);font-weight:700}td.neg,.neg{color:var(--dn);font-weight:700}
+img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+.meta,footer{color:var(--mut);font-size:13px}.meta{margin:10px 0 0}footer{max-width:1100px;margin:0 auto;padding:0 16px 30px}
+ul{padding-left:20px;margin:0}li{margin:0 0 6px}.big{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.big div{flex:1 1 200px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}.big span{display:block;color:var(--mut);font-size:13px}.big b{font-size:24px}
+.empty{color:var(--mut);padding:20px 0}.scroll{overflow-x:auto}
+"""
+
+JS = """
+var bs=document.querySelectorAll('nav button'),ss=document.querySelectorAll('main section');
+function go(id){var ok=false;ss.forEach(function(s){var on=s.id==id;s.classList.toggle('on',on);ok=ok||on});
+ if(!ok){id='work';ss[0].classList.add('on')}bs.forEach(function(b){b.classList.toggle('on',b.dataset.t==id)});}
+bs.forEach(function(b){b.onclick=function(){history.replaceState(null,'','#'+b.dataset.t);go(b.dataset.t);window.scrollTo(0,0)}});
+go((location.hash||'#work').slice(1));
+"""
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('--prev', default='prev'); ap.add_argument('--out', default='out')
+    a = ap.parse_args()
+    now = now_ms()
+    d = mon.call({'a': 'get'})
+    if not d.get('ok') or not d.get('state'):
+        sys.exit('no state from the watcher: site left as it was')
+    st = d['state']; price = d.get('price')
+    os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
+    try:
+        recs = json.load(open(os.path.join(a.prev, 'setups.json'), encoding='utf-8'))
+    except Exception:
+        recs = []
+    live = [s for s in st.get('scenarios', []) if s.get('five') and s.get('dir')]
+    seen = set()
+    for sc in live:
+        rec = next((r for r in recs if r['status'] in ('potential', 'in_trade') and same(r, sc)), None)
+        if not rec:
+            rec = {'key': key_of(sc), 'sid': sc['id'], 'dir': sc['dir'], 'status': 'potential', 'first_seen': now, 'phases': []}
+            if any(r['key'] == rec['key'] for r in recs):
+                rec['key'] += '-' + ts(now, '%d%H%M')
+            recs.append(rec)
+        rec['snap'] = sc; rec['last_seen'] = now; seen.add(rec['key'])
+        if not rec['phases'] or rec['phases'][-1][1] != sc.get('phase'):
+            rec['phases'].append([now, sc.get('phase')])
+        if sc.get('phase') == 'in_trade' and (sc.get('plan') or {}).get('entry'):
+            rec['status'] = 'in_trade'
+        elif rec['status'] == 'in_trade':          # the look took the signal back
+            rec['status'] = 'potential'; rec.pop('sim', None); rec.pop('entry_time', None)
+    for rec in recs:
+        if rec['status'] == 'potential' and rec['key'] not in seen:
+            rec['status'] = 'no_entry'; rec['closed_at'] = now; rec['fresh'] = True
+        if rec['status'] == 'in_trade':
+            try:
+                simulate(rec, now)
+            except Exception as ex:
+                print('simulate failed', rec['key'], type(ex).__name__)
+            if rec.get('sim') and rec['sim']['closed']:
+                rec['status'] = 'done'; rec['fresh'] = True
+    for rec in recs:                               # pictures: live ones are redrawn, finished ones are kept
+        dst = os.path.join(a.out, 'img', rec['key'] + '.png'); old = os.path.join(a.prev, 'img', rec['key'] + '.png')
+        if rec['status'] in ('potential', 'in_trade') or rec.pop('fresh', False) or not os.path.exists(old):
+            end = None
+            if rec['status'] == 'done':
+                end = chart.fmt_t(rec['sim']['closed'] + 3 * 3600000, TZ) if rec['sim']['closed'] + 3 * 3600000 < now else None
+            elif rec['status'] == 'no_entry' and rec['closed_at'] + 600000 < now:
+                end = chart.fmt_t(rec['closed_at'], TZ)
+            rec['pic'] = draw(rec, dst, end)
+            if not rec['pic'] and os.path.exists(old):
+                shutil.copy(old, dst); rec['pic'] = True
+        else:
+            shutil.copy(old, dst); rec['pic'] = True
+    json.dump(recs, open(os.path.join(a.out, 'setups.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
+
+    by = lambda s: sorted([r for r in recs if r['status'] == s], key=lambda r: -r.get('closed_at', r.get('last_seen', 0)))
+    work, pot, noe, done = by('in_trade'), by('potential'), by('no_entry'), sorted(by('done'), key=lambda r: -r['sim']['closed'])
+    cards = lambda lst, empty: '\n'.join(block(r, price) for r in lst) if lst else '<p class="empty">%s</p>' % empty
+
+    w = cards(work, 'Сейчас сетапов в работе нет.')
+    w += '<h2>Последние записи монитора</h2><article class="card plain"><ul>' + ''.join('<li>%s</li>' % esc(j) for j in (st.get('journal') or [])[-5:][::-1]) + '</ul></article>'
+    lv = sorted([L for L in d.get('levels', []) if not L.get('done')], key=lambda L: -L['price'])
+    w += '<h2>Сторож следит за уровнями</h2><article class="card plain">%s</article>' % (
+        ' · '.join('%s %s' % ('выше' if L['dir'] == 'above' else 'ниже', num(L['price'])) for L in lv) or 'уровней нет')
+
+    s = ''
+    if done:
+        s += '<div class="big">'
+        for v, nm in (('v1', 'Вариант №1 · 25/75'), ('v2', 'Вариант №2 · 25/25/50')):
+            R = [r['sim'][v]['R'] for r in done]
+            s += '<div><span>%s</span><b class="%s">%s</b><span>%d сделок · в среднем %s · плюс %d, ноль %d, минус %d</span></div>' % (
+                nm, 'pos' if sum(R) > 0 else 'neg', rr(sum(R)), len(R), rr(sum(R) / len(R)), sum(x > 0.005 for x in R), sum(abs(x) <= 0.005 for x in R), sum(x < -0.005 for x in R))
+        s += '</div>'
+        hits = [h[0] for r in done for h in r['sim']['hits']]
+        s += '<h2>Что срабатывало</h2><article class="card plain"><table><tr><th>Событие</th><th>Сколько раз</th></tr>' + ''.join(
+            '<tr><td>%s</td><td>%d</td></tr>' % (n, hits.count(n)) for n in ['цель ' + x for x in NAMES] + ['безубыток', 'стоп']) + '</table></article>'
+        s += '<h2>Закрытые сделки</h2><article class="card plain scroll"><table><tr><th>Сетап</th><th>Закрыт</th><th>Что сработало</th><th>Вариант №1</th><th>Вариант №2</th></tr>' + ''.join(
+            '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (side(r), r['key'], ts(r['sim']['closed']), esc(', '.join(h[0] for h in r['sim']['hits'])),
+                                                                                 rr(r['sim']['v1']['R']), rr(r['sim']['v2']['R'])) for r in done) + '</table></article>'
+    else:
+        s += '<p class="empty">Закрытых сделок пока нет — итог в R появится после первой.</p>'
+    s += '<h2>В работе (ещё не закрыты)</h2><article class="card plain scroll">'
+    ws = [r for r in work if r.get('sim')]
+    if ws:
+        s += '<table><tr><th>Сетап</th><th>Что сработало</th><th>Вариант №1 уже взято</th><th>Вариант №2 уже взято</th></tr>' + ''.join(
+            '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (side(r), r['key'], esc(', '.join(h[0] for h in r['sim']['hits']) or '—'), rr(r['sim']['v1']['R']), rr(r['sim']['v2']['R'])) for r in ws) + '</table>'
+    else:
+        s += 'Нет.'
+    s += '</article><h2>Счётчик сетапов</h2><article class="card plain"><table>' + ''.join('<tr><td>%s</td><td>%d</td></tr>' % x for x in (
+        ('в работе', len(work)), ('потенциальных', len(pot)), ('снято без входа', len(noe)), ('отработало', len(done)))) + '</table><p class="meta">Архив ведётся с 20.12.2026.</p></article>'
+
+    tabs = [('work', 'В работе', len(work), w), ('pot', 'Потенциальные', len(pot), cards(pot, 'Сейчас потенциальных сетапов нет.')),
+            ('noe', 'Без входа', len(noe), cards(noe, 'Пока таких нет.')), ('done', 'Отработали', len(done), cards(done, 'Закрытых сделок пока нет.')),
+            ('stats', 'Статистика', None, s)]
+    page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900"><title>Волны ETH — монитор</title><style>%s</style></head><body>' % CSS,
+            '<header><h1>Монитор волн ETH</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p></header>' % (
+                ts(now), num(price) if price else '—', esc(look_t(st.get('updated')))),
+            '<nav><div>' + ''.join('<button data-t="%s">%s%s</button>' % (i, t, '' if n is None else ' <b>%d</b>' % n) for i, t, n, _ in tabs) + '</div></nav><main>']
+    page += ['<section id="%s">%s</section>' % (i, body) for i, _, _, body in tabs]
+    page += ['</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer>',
+             '<script>%s</script></body></html>' % JS]
+    open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
+    open(os.path.join(a.out, '.nojekyll'), 'w').write('')
+    print('built: work %d, potential %d, no_entry %d, done %d' % (len(work), len(pot), len(noe), len(done)))
+
+
+if __name__ == '__main__':
+    main()

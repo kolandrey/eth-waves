@@ -1,0 +1,51 @@
+# Rebuilds the status site (branch gh-pages) from the monitor's saved state. No model, no trading.
+name: site
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Previous build (the archive of setups lives there)
+        run: |
+          mkdir prev
+          rc=0; git ls-remote --exit-code --heads origin gh-pages >/dev/null || rc=$?
+          if [ "$rc" = "0" ]; then
+            git fetch -q --depth 1 origin gh-pages
+            git archive FETCH_HEAD | tar -x -C prev
+            test -f prev/setups.json
+          elif [ "$rc" != "2" ]; then
+            echo "cannot read branch gh-pages (code $rc): stop, so that the archive is not overwritten"; exit 1
+          fi
+      - name: Tools
+        run: |
+          python -m pip install -q pillow
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf || sudo apt-get install -y -q fonts-dejavu-core
+      - name: Build
+        env:
+          WATCHER_URL: ${{ secrets.WATCHER_URL }}
+        run: |
+          test -n "$WATCHER_URL" || { echo "secret WATCHER_URL is not set yet"; exit 1; }
+          python site/build.py --prev prev --out out
+      - name: Publish to branch gh-pages (one commit, replaced every time)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          git init -q -b gh-pages
+          git config user.name "eth-waves"
+          git config user.email "eth-waves@users.noreply.github.com"
+          git add -A
+          git commit -q -m "site $(date -u +%FT%RZ)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
