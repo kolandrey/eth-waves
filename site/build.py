@@ -6,8 +6,10 @@ as the look wrote it. This script only (1) keeps an archive of setups, (2) follo
 the owner's fixed rules (stop behind C, breakeven after the five's end, targets 100/161.8/261.8%) and adds up R,
 (3) draws the saved marking with chart.py, (4) writes the pages.
 
-  python site/build.py --prev prev_dir --out out_dir
-prev_dir = the previous build (branch `status`), may be missing. out_dir = the new build.
+  python site/build.py --prev prev_dir --out out_dir [--who claude|gpt] [--placeholder]
+prev_dir = the previous build (branch gh-pages), may be missing. out_dir = the new build.
+One site, two monitors (owner, 20 Dec 2026): the Claude monitor is the root page, the GPT monitor lives in gpt/.
+Each has its own watcher (WATCHER_URL is set per run by the workflow), its own archive and pictures.
 """
 import argparse, html, json, os, shutil, sys, time, urllib.request
 
@@ -276,6 +278,7 @@ ul{padding-left:20px;margin:0}li{margin:0 0 6px}.big{display:flex;gap:12px;flex-
 .hl{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 12px}.hl summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hl summary::-webkit-details-marker{display:none}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--up);flex:none;box-shadow:0 0 0 4px rgba(8,153,129,.18)}.hl.s1>summary .dot,.dot.s1{background:#f5a623;box-shadow:0 0 0 4px rgba(245,166,35,.2)}.hl.s2>summary .dot,.dot.s2{background:var(--dn);box-shadow:0 0 0 4px rgba(242,54,69,.2)}
 .hl small{font-weight:400;color:var(--mut)}.hl table{margin:0;font-size:14px}.hl td{padding:6px 14px}.hl td:first-child{white-space:nowrap}.hl .dot{display:inline-block;width:9px;height:9px;box-shadow:none;margin-right:8px}
+.who{display:flex;gap:6px;margin:0 0 12px}.who a{font-weight:700;text-decoration:none;color:var(--mut);padding:7px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card)}.who a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pic{display:block;margin:0 0 14px}.empty{color:var(--mut);padding:20px 0}.scroll{overflow-x:auto}
 """
 
@@ -295,9 +298,32 @@ tick();setInterval(tick,30000);
 """
 
 
+WHO = {'claude': 'Claude', 'gpt': 'GPT'}
+
+
+def switch(who):
+    """The Claude / GPT switch at the top of every page. Claude is the root, GPT is in gpt/."""
+    href = {'claude': './' if who == 'claude' else '../', 'gpt': 'gpt/' if who == 'claude' else './'}
+    return '<p class="who">' + ''.join('<a%s href="%s">%s</a>' % (' class="on"' if k == who else '', href[k], WHO[k]) for k in ('claude', 'gpt')) + '</p>'
+
+
+def placeholder(a):
+    os.makedirs(a.out, exist_ok=True)
+    page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900"><title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
+            '<header>%s<h1>Монитор волн ETH · %s</h1><p class="stamp">Проверено %s (UTC+1)</p></header>' % (switch(a.who), WHO[a.who], ts(now_ms())),
+            '<main><article class="card plain"><h3>Этот монитор ещё не подключён</h3><p class="lead">Когда монитор %s заработает и его сторож будет подключён к сайту, здесь появятся его сетапы, картинки и статистика — в том же виде, что и у Claude.</p></article></main>' % WHO[a.who],
+            '</body></html>']
+    open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
+    print('placeholder page for', a.who)
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--prev', default='prev'); ap.add_argument('--out', default='out')
+    ap.add_argument('--who', default='claude', choices=sorted(WHO)); ap.add_argument('--placeholder', action='store_true')
     a = ap.parse_args()
+    if a.placeholder:
+        return placeholder(a)
     now = now_ms()
     try:
         d = mon.call({'a': 'get'})
@@ -407,16 +433,17 @@ def main():
             ('noe', 'Без входа', len(noe), cards(noe, 'Пока таких нет.')), ('done', 'Отработали', len(done), cards(done, 'Закрытых сделок пока нет.')),
             ('stats', 'Статистика', None, s)]
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900"><title>Волны ETH — монитор</title><style>%s</style></head><body>' % CSS,
-            '<header><h1>Монитор волн ETH</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p>%s</header>' % (
-                ts(now), num(price) if price else '—', esc(look_t(st.get('updated'))), hbox),
+            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900"><title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
+            '<header>%s<h1>Монитор волн ETH · %s</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p>%s</header>' % (
+                switch(a.who), WHO[a.who], ts(now), num(price) if price else '—', esc(look_t(st.get('updated'))), hbox),
             '<nav><div>' + ''.join('<button data-t="%s">%s%s</button>' % (i, t, '' if n is None else ' <b>%d</b>' % n) for i, t, n, _ in tabs) + '</div></nav><main>']
     page += ['<section id="%s">%s</section>' % (i, body) for i, _, _, body in tabs]
     page += ['</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer>',
              '<script>%s</script></body></html>' % JS]
     open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
-    open(os.path.join(a.out, '.nojekyll'), 'w').write('')
-    print('built: work %d, potential %d, no_entry %d, done %d' % (len(work), len(pot), len(noe), len(done)))
+    if a.who == 'claude':
+        open(os.path.join(a.out, '.nojekyll'), 'w').write('')
+    print(a.who, 'built: work %d, potential %d, no_entry %d, done %d' % (len(work), len(pot), len(noe), len(done)))
 
 
 if __name__ == '__main__':

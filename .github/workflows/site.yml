@@ -38,7 +38,18 @@ jobs:
           WATCHER_URL: ${{ secrets.WATCHER_URL }}
         run: |
           if [ -z "$WATCHER_URL" ]; then echo "secret WATCHER_URL is not set yet: nothing to do"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
-          python site/build.py --prev prev --out out
+          python site/build.py --prev prev --out out --who claude
+      - name: Build the GPT page (its own watcher; a failure here must not stop the Claude page)
+        if: steps.build.outputs.skip != '1'
+        env:
+          WATCHER_URL: ${{ secrets.WATCHER_URL_GPT }}
+        run: |
+          if [ -z "$WATCHER_URL" ]; then python site/build.py --out out/gpt --who gpt --placeholder; exit 0; fi
+          if ! python site/build.py --prev prev/gpt --out out/gpt --who gpt; then
+            rm -rf out/gpt
+            if [ -f prev/gpt/index.html ]; then cp -r prev/gpt out/gpt; echo "GPT page: build failed, the previous one is kept";
+            else python site/build.py --out out/gpt --who gpt --placeholder; fi
+          fi
       - name: Publish to branch gh-pages (one commit, replaced every time)
         if: steps.build.outputs.skip != '1'
         env:
