@@ -226,6 +226,29 @@ def simulate(rec, now):
     rec['sim'] = sim
 
 
+APP_HEAD = ('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#111827">'
+            '<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">'
+            '<meta name="mobile-web-app-capable" content="yes">'
+            '<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){})</script>')
+
+
+def app_files(a):
+    """Files that let a phone install the page as an app (icon on the home screen, opens without the browser bar)."""
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'app')
+    for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
+        shutil.copy(os.path.join(src, f), os.path.join(a.out, f))
+    name = 'Волны ETH — ' + WHO[a.who]
+    man = {'name': name, 'short_name': 'Волны ETH' if a.who == 'claude' else 'Волны GPT', 'lang': 'ru', 'start_url': './', 'scope': './',
+           'display': 'standalone', 'background_color': '#111827', 'theme_color': '#111827',
+           'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
+                     {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
+    json.dump(man, open(os.path.join(a.out, 'manifest.webmanifest'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False)
+    # network first, so the app always shows the fresh page; nothing is cached
+    open(os.path.join(a.out, 'sw.js'), 'w', encoding='utf-8', newline='\n').write(
+        "self.addEventListener('install',function(e){self.skipWaiting()});self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});"
+        "self.addEventListener('fetch',function(e){});\n")
+
+
 def draw(rec, path, end=None):
     sc = dict(rec['snap'])
     if rec.get('entry_time'):
@@ -356,11 +379,12 @@ def switch(who):
 def placeholder(a):
     os.makedirs(a.out, exist_ok=True)
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900"><title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
+            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
             '<header>%s<h1>Монитор волн ETH · %s</h1><p class="stamp">Проверено %s (UTC+1)</p></header>' % (switch(a.who), WHO[a.who], ts(now_ms())),
             '<main><article class="card plain"><h3>Этот монитор ещё не подключён</h3><p class="lead">Когда монитор %s заработает и его сторож будет подключён к сайту, здесь появятся его сетапы, картинки и статистика — в том же виде, что и у Claude.</p></article></main>' % WHO[a.who],
             '</body></html>']
     open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
+    app_files(a)
     print('placeholder page for', a.who)
 
 
@@ -481,7 +505,7 @@ def main():
             ('noe', 'Без входа', len(noe), cards(noe, 'Пока таких нет.')), ('done', 'Отработали', len(done), cards(done, 'Закрытых сделок пока нет.')),
             ('stats', 'Статистика', None, s)]
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900"><title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
+            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
             '<header>%s<h1>Монитор волн ETH · %s</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p>%s</header>' % (
                 switch(a.who), WHO[a.who], ts(now), num(price) if price else '—', esc(look_t(st.get('updated'))), hbox),
             '<nav><div>' + ''.join('<button data-t="%s">%s%s</button>' % (i, t, '' if n is None else ' <b>%d</b>' % n) for i, t, n, _ in tabs) + '</div></nav><main>']
@@ -489,6 +513,7 @@ def main():
     page += ['</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer>',
              '<script>%s</script></body></html>' % JS]
     open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
+    app_files(a)
     if a.who == 'claude':
         open(os.path.join(a.out, '.nojekyll'), 'w').write('')
     print(a.who, 'built: work %d, potential %d, no_entry %d, done %d' % (len(work), len(pot), len(noe), len(done)))
