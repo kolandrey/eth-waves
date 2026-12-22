@@ -114,8 +114,15 @@ def adapt_file(path, now):
     return {'ok': True, 'state': st, 'price': price, 'levels': p.get('levels') or [], 'now': now, 'from_file': True}
 
 
+GPT_PAUSED = '22.12'   # the owner stopped the GPT monitor completely on this day; set '' when it is resumed
+
+
 def health_file(d, st):
     now = d['now']; o = []
+    if GPT_PAUSED:
+        t = 'остановлено владельцем %s' % GPT_PAUSED
+        return [('Монитор GPT', 1, t + ' — данные ниже не обновляются'), ('Взгляд на график', 1, t),
+                ('Сторож уровней', 1, t), ('Сигнал в Telegram', 1, t)]
     try:
         la = now - chart.parse_t(st.get('updated'), TZ)
         day = (st.get('looks_by_day') or {}).get(ts(now, '%Y-%m-%d'), '?')
