@@ -56,6 +56,18 @@ jobs:
             if [ -f prev/gpt/setups.json ]; then cp -r prev/gpt out/gpt; echo "GPT page: build failed, the previous one is kept";
             else python site/build.py --out out/gpt --who gpt --placeholder; fi
           fi
+      - name: Build the lab page (reads Claude's finished archive and the lab's own storage; a failure here must not stop the other pages)
+        if: steps.build.outputs.skip != '1'
+        env:
+          WATCHER_URL: ${{ secrets.WATCHER_URL }}
+        run: |
+          if python site/build.py --base out --prev prev/lab --out out_lab --who lab; then
+            rm -rf out/lab && mv out_lab out/lab
+          else
+            rm -rf out_lab out/lab
+            if [ -f prev/lab/index.html ]; then cp -r prev/lab out/lab; echo "lab page: build failed, the previous one is kept";
+            else python site/build.py --out out/lab --who lab --placeholder; fi
+          fi
       - name: Publish to branch gh-pages (one commit, replaced every time)
         if: steps.build.outputs.skip != '1'
         env:
