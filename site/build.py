@@ -397,99 +397,71 @@ def placeholder(a):
     print('placeholder page for', a.who)
 
 
-def lab_page(a):
-    """The lab: the same setups as Claude's page, judged by the lab's own, changing entry conditions.
-    It reads Claude's finished archive (--base) and the lab's own data from its separate storage. It writes nothing back."""
-    import copy
-    now = now_ms()
-    recs = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
+def lab_state(now):
+    """The lab is a full second monitor: its state lives in the lab's own storage (never in the main monitor's)."""
+    lab = mon.call({'a': 'lab_get'}).get('lab') or {}
+    m = lab.get('mon') or {}
+    price = None
     try:
-        lab = mon.call({'a': 'lab_get'}).get('lab') or {}
-    except Exception as ex:
-        sys.exit('cannot read the lab data: ' + type(ex).__name__)
-    os.makedirs(a.out, exist_ok=True)
-    try:
-        sims = json.load(open(os.path.join(a.prev, 'sims.json'), encoding='utf-8'))
+        price = chart.fetch('ETHUSDT', '1m', 2, None)[-1][4]
     except Exception:
-        sims = {}
+        pass
+    return {'ok': True, 'state': m.get('state'), 'price': price, 'levels': m.get('levels') or [], 'now': now, 'lab': lab, 'nextLookAt': m.get('next_look_at')}
+
+
+def health_lab(d, st):
+    now = d['now']; lab = d['lab']; o = []
+    try:
+        la = now - chart.parse_t(st.get('updated'), TZ)
+        day = (st.get('looks_by_day') or {}).get(ts(now, '%Y-%m-%d'), '?')
+        o.append(('Взгляд на график', 0 if la < 150 * 60000 else 1 if la < 300 * 60000 else 2, 'последний в %s · сегодня %s' % (ts(now - la, '%H:%M'), day)))
+    except Exception:
+        o.append(('Взгляд на график', 2, 'нет времени последнего взгляда'))
+    try:
+        ga = now - chart.parse_t(lab.get('checked'), TZ)
+        o.append(('Проверка уровней', 0 if ga < 50 * 60000 else 1 if ga < 120 * 60000 else 2, 'каждые 20 минут по минутным свечам · последняя в %s' % ts(now - ga, '%H:%M')))
+    except Exception:
+        o.append(('Проверка уровней', 2, 'ещё не запускалась'))
+    o.append(('Разбор стопов', 0, 'сразу после стопа · версия условий %s' % lab.get('version', '—')))
+    return o
+
+
+def lab_tabs(a, lab, recs, now):
+    """Extra tabs of the lab page: its stop reviews, its entry conditions, and the comparison of the two groups."""
     rv = lab.get('reviews') or {}
-    t0 = chart.parse_t(lab['started'], TZ) if lab.get('started') else now
-    rows = []                                       # one row per taken setup: what the monitor got, what the lab would have got
-    for r in recs:
-        if r['status'] not in ('done', 'in_trade') or not r.get('sim'):
-            continue
-        x = rv.get(r['key']) or {}
-        et = r['sim'].get('entry_t', 0)
-        row = {'r': r, 'x': x, 'main': r['sim'], 'counted': bool(x) and et >= t0 and x.get('judged') == 'before', 'lab': r['sim'], 'what': 'как у монитора'}
-        row['live'] = 'вживую' if row['counted'] else 'до запуска лаборатории' if et < t0 else 'после исхода'
-        if not x:
-            row['what'] = 'ещё не разобран'; row['live'] = '—'
-        elif x.get('take') is False:
-            row['lab'] = None; row['what'] = 'лаборатория пропустила бы'
-        elif x.get('entry') or x.get('stop'):
-            r2 = copy.deepcopy(r); pl = r2['snap']['plan']
-            if x.get('entry'): pl['entry'] = x['entry']
-            if x.get('stop'): pl['stop'] = x['stop']
-            k = '%s|%s|%s' % (r['key'], pl['entry'], pl['stop'])
-            r2.pop('entry_time', None); r2['sim'] = sims.get(k); r2.pop('sim') if not r2['sim'] else None
-            try:
-                simulate(r2, now)
-            except Exception as ex:
-                print('lab simulate failed', r['key'], type(ex).__name__)
-            if r2.get('sim'):
-                sims[k] = r2['sim']
-            row['lab'] = r2.get('sim'); row['what'] = 'свой вход %s, стоп %s' % (num(float(pl['entry'])), num(float(pl['stop'])))
-        rows.append(row)
-    json.dump(sims, open(os.path.join(a.out, 'sims.json'), 'w', encoding='utf-8', newline='\n'))
-    R = lambda sim, v='v1': 0.0 if not sim else sim[v]['R']
-    fin = lambda w: w['r']['status'] == 'done' and (w['lab'] is None or w['lab'].get('closed'))
-    cnt = [w for w in rows if w['counted'] and fin(w)]
-    hist = [w for w in rows if w['x'] and fin(w)]
+    R = lambda r: r['sim']['v1']['R']
+    try:
+        main = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
+    except Exception:
+        main = []
+    t0 = chart.parse_t(lab['search_started'], TZ) if lab.get('search_started') else now
 
-    def score(ws, title):
-        o = '<h2>%s</h2><div class="big">' % title
-        for nm, f in (('Монитор, как есть', lambda w: R(w['main'])), ('Лаборатория, свои условия', lambda w: R(w['lab']))):
-            v = [f(w) for w in ws]
-            o += '<div><span>%s · вариант №1</span><b class="%s">%s</b><span>%d сетапов · плюс %d, ноль %d, минус %d</span></div>' % (
-                nm, 'pos' if sum(v) > 0 else 'neg', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v))
-        return o + '</div>'
+    def review(x):
+        if not x.get('analysis'):
+            return '<p class="note">Ещё не разобран — разбор идёт сразу после стопа, появится в течение получаса.</p>'
+        return '<table class="kv">' + ''.join('<tr><th>%s</th><td>%s</td></tr>' % (n, esc(x[k])) for n, k in (
+            ('Что случилось', 'analysis'), ('Что было видно заранее', 'could_see'), ('Вывод', 'lesson'), ('Гипотеза', 'hyp')) if x.get(k)) + '</table>'
 
-    def pic(r):
-        return '<a class="pic" href="../img/%s.png"><img loading="lazy" src="../img/%s.png" alt=""></a>' % (r['key'], r['key']) if r.get('pic') else ''
+    def cards(lst, img):
+        o = ''
+        for r in sorted(lst, key=lambda r: -r['sim']['closed']):
+            o += '<article class="card %s"><h3><span class="tag">%s</span> Стоп %s · %s</h3>%s%s<p class="meta">вход %s на %s · стоп %s</p></article>' % (
+                r['dir'], side(r), ts(r['sim']['closed']), esc(r['key']),
+                '<a class="pic" href="%s%s.png"><img loading="lazy" src="%s%s.png" alt=""></a>' % (img, r['key'], img, r['key']) if r.get('pic') else '',
+                review(rv.get(r['key']) or {}), esc(r.get('entry_time') or '—'), num(float(r['snap']['plan']['entry'])), num(float(r['snap']['plan']['stop'])))
+        return o
+    stop = lambda lst: [r for r in lst if r['status'] == 'done' and r.get('sim') and R(r) < -0.005]
+    own, old = stop(recs), [r for r in stop(main) if r['key'] in rv]
+    e = '<h2>Стопы лаборатории</h2>' + (cards(own, 'img/') or '<p class="empty">Своих стопов у лаборатории пока нет.</p>')
+    if old:
+        e += '<h2>Стопы основного монитора, с которых лаборатория начала учиться</h2>' + cards(old, '../img/')
 
-    # --- comparison
-    s = ''
-    if cnt:
-        s += score(cnt, 'Вживую: решение принято до исхода')
-    else:
-        s += '<h2>Вживую: решение принято до исхода</h2><article class="card plain"><p class="lead">Таких сетапов пока нет.</p><p class="note">Сюда идут только сетапы, по которым лаборатория вынесла решение по графику, обрезанному на минуте входа. Это честный счёт: он и покажет, работают ли её условия.</p></article>'
-    if hist:
-        s += score(hist, 'На истории: нынешние условия на всех закрытых сетапах')
-        s += '<p class="note">Осторожно: условия подобраны по этим же самым сделкам, поэтому здесь лаборатория выглядит лучше, чем есть. Это подгонка, а не доказательство. Доказательство — счёт «вживую».</p>'
-    s += '<h2>Все взятые сетапы</h2><article class="card plain scroll"><table><tr><th>Сетап</th><th>Вход</th><th>Монитор</th><th>Лаборатория</th><th>Что сделала лаборатория</th><th>Счёт</th></tr>' + ''.join(
-        '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (side(w['r']), w['r']['key'], esc(w['r'].get('entry_time') or '—'),
-            rr(R(w['main'])) + ('' if w['main'].get('closed') else ' (идёт)'), '—' if not w['x'] else rr(R(w['lab'])), esc(w['what']), esc(w['live'])) for w in sorted(rows, key=lambda w: -w['main'].get('entry_t', 0))) + '</table></article>'
-
-    # --- error reviews
-    bad = [w for w in rows if w['r']['status'] == 'done' and R(w['main']) < -0.005]
-    e = ''
-    for w in sorted(bad, key=lambda w: -w['main']['closed']):
-        r, x = w['r'], w['x']
-        e += '<article class="card %s"><h3><span class="tag">%s</span> Стоп %s · %s</h3>%s' % (r['dir'], side(r), ts(w['main']['closed']), esc(r['key']), pic(r))
-        if x.get('analysis'):
-            e += '<table class="kv">' + ''.join('<tr><th>%s</th><td>%s</td></tr>' % (n, esc(x[k])) for n, k in (
-                ('Что случилось', 'analysis'), ('Что было видно заранее', 'could_see'), ('Вывод', 'lesson'), ('Гипотеза', 'hyp')) if x.get(k)) + '</table>'
-        else:
-            e += '<p class="note">Ещё не разобран — разбор в течение часа после стопа.</p>'
-        e += '<p class="meta">вход %s на %s · стоп %s</p></article>' % (esc(r.get('entry_time') or '—'), num(float(r['snap']['plan']['entry'])), num(float(r['snap']['plan']['stop'])))
-    e = e or '<p class="empty">Стопов пока нет.</p>'
-
-    # --- conditions journal
     c = ''
     for q in (lab.get('conditions') or [])[::-1]:
-        c += '<article class="card plain"><h3>Версия %s · с %s</h3><p class="lead">%s</p>%s%s</article>' % (
-            esc(q.get('v')), esc(q.get('from') or '—'), esc(q.get('text') or ''),
-            '<p class="note">Почему: %s</p>' % esc(q['why']) if q.get('why') else '', '<p class="note">Проверка на прошлых сетапах: %s</p>' % esc(q['test']) if q.get('test') else '')
+        c += '<article class="card plain"><h3>Версия %s · с %s%s</h3><p class="lead">%s</p>%s%s%s</article>' % (
+            esc(q.get('v')), esc(q.get('from') or '—'), ' · снято %s' % esc(q['removed']) if q.get('removed') else '', esc(q.get('text') or ''),
+            '<p class="note">Почему: %s</p>' % esc(q['why']) if q.get('why') else '', '<p class="note">Проверка на прошлых сетапах: %s</p>' % esc(q['test']) if q.get('test') else '',
+            '<p class="note">Почему снято: %s</p>' % esc(q['removed_why']) if q.get('removed_why') else '')
     hy = lab.get('hypotheses') or []
     if hy:
         st_ru = {'watching': 'наблюдаю', 'adopted': 'принята', 'rejected': 'отклонена'}
@@ -498,28 +470,27 @@ def lab_page(a):
                                                                               len(h.get('for') or []), len(h.get('against') or [])) for h in hy) + '</table></article>'
     c = c or '<p class="empty">Условий пока нет.</p>'
 
-    work = [w for w in rows if w['r']['status'] == 'in_trade']
-    wk = ''.join('<article class="card %s"><h3><span class="tag">%s</span> %s</h3>%s<p class="lead">Монитор: в сделке, сейчас взято %s. Лаборатория: <b>%s</b></p>%s</article>' % (
-        w['r']['dir'], side(w['r']), esc(w['r']['snap'].get('title') or w['r']['key']), pic(w['r']), rr(R(w['main'])), esc(w['what']),
-        '<p class="note">%s</p>' % esc(w['x']['why']) if w['x'].get('why') else '') for w in work) or '<p class="empty">Сейчас сетапов в работе нет.</p>'
-
-    upd = lab.get('checked') or lab.get('updated'); age = (now - chart.parse_t(upd, TZ)) if upd else None
-    lvl = 2 if age is None else 0 if age < 3 * 3600000 else 1 if age < 8 * 3600000 else 2
-    hbox = ('<details id="hl" class="hl s%d" data-t="%d" data-s="%d"><summary><span class="dot"></span><span id="hlt"></span><small id="hla"></small></summary><table>'
-            '<tr><td><span class="dot s%d"></span>Разбор ошибок</td><td>%s</td></tr><tr><td><span id="sited" class="dot"></span>Сайт</td><td id="site"></td></tr></table></details>') % (
-        lvl, now, lvl, lvl, 'после каждого стопа, проверка раз в час · последняя %s' % esc(look_t(upd)) if upd else 'ещё не запускался')
-    tabs = [('work', 'В работе', len(work), wk), ('err', 'Разбор ошибок', len(bad), e), ('cond', 'Условия входа', len(lab.get('conditions') or []), c), ('stats', 'Сравнение', None, s)]
-    page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
-            '<header>%s<h1>Монитор волн ETH · Лаборатория</h1><p class="stamp">Обновлено %s (UTC+1) · версия условий %s</p>%s'
-            '<p class="note">Эксперимент: те же сетапы, что у Claude, но лаборатория разбирает каждый стоп и сама меняет свои условия входа. На основной монитор и его правила она не влияет.</p></header>' % (
-                switch(a.who), ts(now), esc(lab.get('version') or '—'), hbox),
-            '<nav><div>' + ''.join('<button data-t="%s">%s%s</button>' % (i, t, '' if n is None else ' <b>%d</b>' % n) for i, t, n, _ in tabs) + '</div></nav><main>']
-    page += ['<section id="%s">%s</section>' % (i, body) for i, _, _, body in tabs]
-    page += ['</main><footer>Лаборатория ордера не ставит. R считается по свечам 1m, без комиссий. Это эксперимент, не совет.</footer>', '<script>%s</script></body></html>' % JS]
-    open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
-    app_files(a)
-    print('lab built: taken %d, stops %d, counted %d' % (len(rows), len(bad), len(cnt)))
+    since = lambda lst, st: [r for r in lst if r['status'] == st and r.get('sim') and r['sim'].get('entry_t', 0) >= t0]
+    s = '<p class="note">Две группы: основной монитор и лаборатория. Обе сами ищут сетапы на одном графике. Считаются сделки со входом после %s — с этого времени лаборатория ищет сама.</p><div class="big">' % esc(lab.get('search_started') or 'старта поиска (ещё не начался)')
+    for nm, lst in (('Монитор', main), ('Лаборатория', recs)):
+        v = [R(r) for r in since(lst, 'done')]
+        s += '<div><span>%s · вариант №1</span><b class="%s">%s</b><span>%d закрыто · плюс %d, ноль %d, минус %d · в работе %d</span></div>' % (
+            nm, 'pos' if sum(v) > 0 else 'neg' if sum(v) < 0 else '', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v), len(since(lst, 'in_trade')))
+    s += '</div>'
+    days = {}
+    for i, lst in enumerate((main, recs)):
+        for r in since(lst, 'done'):
+            days.setdefault(ts(r['sim']['closed'], '%d.%m'), [[], []])[i].append(R(r))
+    if days:
+        s += '<h2>По дням</h2><article class="card plain scroll"><table><tr><th>День</th><th>Монитор</th><th>Лаборатория</th></tr>' + ''.join(
+            '<tr><td>%s</td><td>%s · %d сделок</td><td>%s · %d сделок</td></tr>' % (dk, rr(sum(v[0])), len(v[0]), rr(sum(v[1])), len(v[1])) for dk, v in sorted(days.items(), reverse=True)) + '</table></article>'
+    for nm, lst in (('Сделки лаборатории', recs), ('Сделки монитора за то же время', main)):
+        rows = sorted(since(lst, 'done') + since(lst, 'in_trade'), key=lambda r: -r['sim']['entry_t'])
+        s += '<h2>%s</h2><article class="card plain scroll">' % nm + ('<table><tr><th>Сетап</th><th>Вход</th><th>Что сработало</th><th>Итог</th></tr>' + ''.join(
+            '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s%s</td></tr>' % (side(r), r['key'], esc(r.get('entry_time') or '—'), esc(', '.join(h[0] for h in r['sim']['hits']) or '—'),
+                                                                        rr(R(r)), '' if r['status'] == 'done' else ' (идёт)') for r in rows) + '</table>' if rows else 'Пока нет.') + '</article>'
+    s += '<p class="note">Раньше, до собственного поиска, лаборатория только разбирала стопы монитора: на тех 10 закрытых сделках монитор дал −3,0 R, а с условием версии 2 было бы около 0 R. Это счёт задним числом, не доказательство.</p>'
+    return [('err', 'Разбор ошибок', len(own), e), ('cond', 'Условия входа', len([q for q in lab.get('conditions') or [] if not q.get('removed')]), c), ('cmp', 'Сравнение', None, s)]
 
 
 def main():
@@ -528,13 +499,13 @@ def main():
     a = ap.parse_args()
     if a.placeholder:
         return placeholder(a)
-    if a.who == 'lab':
-        return lab_page(a)
     now = now_ms()
     try:
-        d = adapt_file(a.state_file, now) if a.state_file else mon.call({'a': 'get'})
+        d = lab_state(now) if a.who == 'lab' else adapt_file(a.state_file, now) if a.state_file else mon.call({'a': 'get'})
     except Exception as ex:
         sys.exit('cannot read the state: ' + type(ex).__name__)
+    if a.who == 'lab' and d.get('ok') and not d.get('state'):
+        d['state'] = {'scenarios': [], 'journal': ['Лаборатория ещё не сделала первый взгляд.']}
     if not d.get('ok') or not d.get('state'):
         sys.exit('no state from the watcher: site left as it was')
     st = d['state']; price = d.get('price')
@@ -603,7 +574,7 @@ def main():
     w = cards(work, 'Сейчас сетапов в работе нет.')
     w += '<h2>Последние записи монитора</h2><article class="card plain"><ul>' + ''.join('<li>%s</li>' % esc(j) for j in (st.get('journal') or [])[-5:][::-1]) + '</ul></article>'
     lv = sorted([L for L in d.get('levels', []) if not L.get('done')], key=lambda L: -L['price'])
-    w += '<h2>Сторож следит за уровнями</h2><article class="card plain">%s</article>' % (
+    w += '<h2>Уровни под наблюдением</h2><article class="card plain">%s</article>' % (
         ' · '.join('%s %s' % ('выше' if L['dir'] == 'above' else 'ниже', num(L['price'])) for L in lv) or 'уровней нет')
 
     s = ''
@@ -630,9 +601,9 @@ def main():
     else:
         s += 'Нет.'
     s += '</article><h2>Счётчик сетапов</h2><article class="card plain"><table>' + ''.join('<tr><td>%s</td><td>%d</td></tr>' % x for x in (
-        ('в работе', len(work)), ('потенциальных', len(pot)), ('снято без входа', len(noe)), ('отработало', len(done)))) + '</table><p class="meta">Архив ведётся с 20.12.2026.</p></article>'
+        ('в работе', len(work)), ('потенциальных', len(pot)), ('снято без входа', len(noe)), ('отработало', len(done)))) + '</table><p class="meta">Архив ведётся с 20.12.2026 (у лаборатории — с 24.12.2026).</p></article>'
 
-    hc = health_file(d, st) if d.get('from_file') else health(d, st); worst = max(x[1] for x in hc)
+    hc = health_lab(d, st) if a.who == 'lab' else health_file(d, st) if d.get('from_file') else health(d, st); worst = max(x[1] for x in hc)
     hbox = ('<details id="hl" class="hl s%d" data-t="%d" data-s="%d"><summary><span class="dot"></span><span id="hlt">%s</span><small id="hla"></small></summary><table>' % (
         worst, now, worst, 'Все системы работают' if worst == 0 else 'Есть замечание' if worst == 1 else 'Есть сбой')
             + ''.join('<tr><td><span class="dot s%d"></span>%s</td><td>%s</td></tr>' % (lv, esc(n), esc(t)) for n, lv, t in hc)
@@ -640,6 +611,8 @@ def main():
     tabs = [('work', 'В работе', len(work), w), ('pot', 'Потенциальные', len(pot), cards(pot, 'Сейчас потенциальных сетапов нет.')),
             ('noe', 'Без входа', len(noe), cards(noe, 'Пока таких нет.')), ('done', 'Отработали', len(done), cards(done, 'Закрытых сделок пока нет.')),
             ('stats', 'Статистика', None, s)]
+    if a.who == 'lab':
+        tabs += lab_tabs(a, d['lab'], recs, now)
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
             '<header>%s<h1>Монитор волн ETH · %s</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p>%s</header>' % (
