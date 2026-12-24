@@ -421,12 +421,9 @@ def lab_page(a):
         x = rv.get(r['key']) or {}
         et = r['sim'].get('entry_t', 0)
         row = {'r': r, 'x': x, 'main': r['sim'], 'counted': bool(x) and et >= t0 and x.get('judged') == 'before', 'lab': r['sim'], 'what': 'как у монитора'}
+        row['live'] = 'вживую' if row['counted'] else 'до запуска лаборатории' if et < t0 else 'после исхода'
         if not x:
-            row['what'] = 'ещё не разобран'
-        elif et < t0:
-            row['what'] = 'до запуска лаборатории — только разбор'
-        elif x.get('judged') != 'before':
-            row['what'] = 'решение принято уже после исхода — в зачёт не идёт'
+            row['what'] = 'ещё не разобран'; row['live'] = '—'
         elif x.get('take') is False:
             row['lab'] = None; row['what'] = 'лаборатория пропустила бы'
         elif x.get('entry') or x.get('stop'):
@@ -445,7 +442,17 @@ def lab_page(a):
         rows.append(row)
     json.dump(sims, open(os.path.join(a.out, 'sims.json'), 'w', encoding='utf-8', newline='\n'))
     R = lambda sim, v='v1': 0.0 if not sim else sim[v]['R']
-    cnt = [w for w in rows if w['counted'] and w['r']['status'] == 'done' and (w['lab'] is None or w['lab'].get('closed'))]
+    fin = lambda w: w['r']['status'] == 'done' and (w['lab'] is None or w['lab'].get('closed'))
+    cnt = [w for w in rows if w['counted'] and fin(w)]
+    hist = [w for w in rows if w['x'] and fin(w)]
+
+    def score(ws, title):
+        o = '<h2>%s</h2><div class="big">' % title
+        for nm, f in (('Монитор, как есть', lambda w: R(w['main'])), ('Лаборатория, свои условия', lambda w: R(w['lab']))):
+            v = [f(w) for w in ws]
+            o += '<div><span>%s · вариант №1</span><b class="%s">%s</b><span>%d сетапов · плюс %d, ноль %d, минус %d</span></div>' % (
+                nm, 'pos' if sum(v) > 0 else 'neg', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v))
+        return o + '</div>'
 
     def pic(r):
         return '<a class="pic" href="../img/%s.png"><img loading="lazy" src="../img/%s.png" alt=""></a>' % (r['key'], r['key']) if r.get('pic') else ''
@@ -453,17 +460,15 @@ def lab_page(a):
     # --- comparison
     s = ''
     if cnt:
-        s += '<div class="big">'
-        for nm, f in (('Монитор, как есть', lambda w: R(w['main'])), ('Лаборатория, свои условия', lambda w: R(w['lab']))):
-            v = [f(w) for w in cnt]
-            s += '<div><span>%s · вариант №1</span><b class="%s">%s</b><span>%d сетапов · плюс %d, ноль %d, минус %d</span></div>' % (
-                nm, 'pos' if sum(v) > 0 else 'neg', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v))
-        s += '</div>'
+        s += score(cnt, 'Вживую: решение принято до исхода')
     else:
-        s += '<article class="card plain"><p class="lead">Честного сравнения пока нет.</p><p class="note">В зачёт идут только сетапы, по которым лаборатория вынесла решение ДО того, как стал известен исход, и только после её запуска (%s). Первые цифры появятся после нескольких таких сделок.</p></article>' % esc(lab.get('started') or '—')
-    s += '<h2>Все взятые сетапы</h2><article class="card plain scroll"><table><tr><th>Сетап</th><th>Вход</th><th>Монитор</th><th>Лаборатория</th><th>Что сделала лаборатория</th></tr>' + ''.join(
-        '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (side(w['r']), w['r']['key'], esc(w['r'].get('entry_time') or '—'),
-            rr(R(w['main'])) + ('' if w['main'].get('closed') else ' (идёт)'), '—' if not w['counted'] else rr(R(w['lab'])), esc(w['what'])) for w in sorted(rows, key=lambda w: -w['main'].get('entry_t', 0))) + '</table></article>'
+        s += '<h2>Вживую: решение принято до исхода</h2><article class="card plain"><p class="lead">Таких сетапов пока нет.</p><p class="note">Сюда идут только сетапы, по которым лаборатория вынесла решение по графику, обрезанному на минуте входа. Это честный счёт: он и покажет, работают ли её условия.</p></article>'
+    if hist:
+        s += score(hist, 'На истории: нынешние условия на всех закрытых сетапах')
+        s += '<p class="note">Осторожно: условия подобраны по этим же самым сделкам, поэтому здесь лаборатория выглядит лучше, чем есть. Это подгонка, а не доказательство. Доказательство — счёт «вживую».</p>'
+    s += '<h2>Все взятые сетапы</h2><article class="card plain scroll"><table><tr><th>Сетап</th><th>Вход</th><th>Монитор</th><th>Лаборатория</th><th>Что сделала лаборатория</th><th>Счёт</th></tr>' + ''.join(
+        '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (side(w['r']), w['r']['key'], esc(w['r'].get('entry_time') or '—'),
+            rr(R(w['main'])) + ('' if w['main'].get('closed') else ' (идёт)'), '—' if not w['x'] else rr(R(w['lab'])), esc(w['what']), esc(w['live'])) for w in sorted(rows, key=lambda w: -w['main'].get('entry_t', 0))) + '</table></article>'
 
     # --- error reviews
     bad = [w for w in rows if w['r']['status'] == 'done' and R(w['main']) < -0.005]
@@ -475,7 +480,7 @@ def lab_page(a):
             e += '<table class="kv">' + ''.join('<tr><th>%s</th><td>%s</td></tr>' % (n, esc(x[k])) for n, k in (
                 ('Что случилось', 'analysis'), ('Что было видно заранее', 'could_see'), ('Вывод', 'lesson'), ('Гипотеза', 'hyp')) if x.get(k)) + '</table>'
         else:
-            e += '<p class="note">Ещё не разобран — разбор раз в день.</p>'
+            e += '<p class="note">Ещё не разобран — разбор в течение часа после стопа.</p>'
         e += '<p class="meta">вход %s на %s · стоп %s</p></article>' % (esc(r.get('entry_time') or '—'), num(float(r['snap']['plan']['entry'])), num(float(r['snap']['plan']['stop'])))
     e = e or '<p class="empty">Стопов пока нет.</p>'
 
@@ -498,11 +503,11 @@ def lab_page(a):
         w['r']['dir'], side(w['r']), esc(w['r']['snap'].get('title') or w['r']['key']), pic(w['r']), rr(R(w['main'])), esc(w['what']),
         '<p class="note">%s</p>' % esc(w['x']['why']) if w['x'].get('why') else '') for w in work) or '<p class="empty">Сейчас сетапов в работе нет.</p>'
 
-    upd = lab.get('updated'); age = (now - chart.parse_t(upd, TZ)) if upd else None
-    lvl = 2 if age is None else 0 if age < 30 * 3600000 else 1 if age < 54 * 3600000 else 2
+    upd = lab.get('checked') or lab.get('updated'); age = (now - chart.parse_t(upd, TZ)) if upd else None
+    lvl = 2 if age is None else 0 if age < 3 * 3600000 else 1 if age < 8 * 3600000 else 2
     hbox = ('<details id="hl" class="hl s%d" data-t="%d" data-s="%d"><summary><span class="dot"></span><span id="hlt"></span><small id="hla"></small></summary><table>'
             '<tr><td><span class="dot s%d"></span>Разбор ошибок</td><td>%s</td></tr><tr><td><span id="sited" class="dot"></span>Сайт</td><td id="site"></td></tr></table></details>') % (
-        lvl, now, lvl, lvl, 'раз в день · последний %s' % esc(look_t(upd)) if upd else 'ещё не запускался')
+        lvl, now, lvl, lvl, 'после каждого стопа, проверка раз в час · последняя %s' % esc(look_t(upd)) if upd else 'ещё не запускался')
     tabs = [('work', 'В работе', len(work), wk), ('err', 'Разбор ошибок', len(bad), e), ('cond', 'Условия входа', len(lab.get('conditions') or []), c), ('stats', 'Сравнение', None, s)]
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
