@@ -376,13 +376,14 @@ tick();setInterval(tick,30000);
 
 WHO = {'claude': 'Claude', 'gpt': 'GPT', 'lab': 'Лаборатория'}
 SUB = {'claude': '', 'gpt': 'gpt/', 'lab': 'lab/'}
+SHOWN = ('claude', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
 
 def switch(who):
     """The Claude / GPT / Lab switch at the top of every page. Claude is the root, the others are in their folders."""
     up = '' if who == 'claude' else '../'
     return '<p class="who">' + ''.join('<a%s href="%s">%s</a>' % (' class="on"' if k == who else '', (up + SUB[k]) or './', WHO[k])
-                                       for k in ('claude', 'gpt', 'lab')) + '</p>'
+                                       for k in SHOWN) + '</p>'
 
 
 def placeholder(a):
