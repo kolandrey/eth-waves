@@ -676,10 +676,10 @@ def c3_load(a, now):
 C4_RULES = """<article class="card plain"><h3>Чем № 4 отличается от № 1</h3><p class="lead">Пятёрку и откат A-B-C находит тот же взгляд, что и в «Claude № 1». Вход другой: по наклонной линии (владелец, 26.12.2026).</p>
 <table class="kv"><tr><th>Наклонка</th><td>Линия через конец пятёрки и вершину волны B, продлённая дальше.</td></tr>
 <tr><th>Пробитие</th><td>После конца волны C цена пробивает наклонку с закреплением: пятиминутная свеча закрылась за линией. Прокол тенью не считается.</td></tr>
-<tr><th>Вход</th><td>После пробития цена сначала отходит от наклонки (целая пятиминутная свеча за линией, не касаясь её), потом возвращается и касается линии — это тест пробития и вход, по цене линии в момент касания.</td></tr>
+<tr><th>Вход</th><td>По цене, на которой наклонка была пробита. После пробития цена отходит от этого уровня, потом возвращается к нему (тест пробития) — в этот момент вход. Не на касании самой наклонки: линия к тому времени уже ушла дальше.</td></tr>
 <tr><th>Стоп</th><td>За концом волны C.</td></tr>
 <tr><th>Остальное как раньше</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
-<tr><th>Когда входа нет</th><td>Цена ушла за конец волны C (откат продолжился), или после пробития ушла дальше конца пятёрки, так и не вернувшись к линии.</td></tr></table>
+<tr><th>Когда входа нет</th><td>Цена ушла за конец волны C (откат продолжился), или после пробития ушла дальше конца пятёрки, так и не вернувшись к уровню пробития.</td></tr></table>
 <p class="note">Точки пятёрки, B и C ставит взгляд глазами; линию, пробитие и тест считает арифметика по минутным свечам, без комиссий. «Закрепление» = закрытие пятиминутной свечи за линией — это толкование, его можно поменять. У прошлых сетапов точка C взята такой, какой её записал взгляд, иногда уже после движения, — к этим результатам доверия меньше.</p></article>"""
 
 
@@ -692,6 +692,7 @@ def c4_load(a, now):
         recs = json.load(open(os.path.join(a.prev, 'setups.json'), encoding='utf-8'))
     except Exception:
         recs = []
+    recs = [r for r in recs if r.get('ver') == 2]             # records counted by the first entry rule (touch of the line) are recounted
     have = {r['key'] for r in recs}
     pt = lambda x: isinstance(x, list) and len(x) >= 2
     tk = lambda t: t.replace('-', '').replace(' ', '-').replace(':', '')[4:]
@@ -711,7 +712,7 @@ def c4_load(a, now):
                 'title': '%s по наклонке: жду пробитие с закреплением и тест' % ('ЛОНГ' if long else 'ШОРТ'),
                 'note': 'Наклонка через конец пятёрки %s и вершину B %s. Стоп за C %s.' % (num(V[1]), num(B[1]), num(C[1]))}
         recs.append({'key': key, 'src': r['key'], 'sid': snap['id'], 'dir': sc['dir'], 'status': 'potential', 'first_seen': tC, 'last_seen': tC,
-                     'phases': [], 't': tC, 'broke': None, 'snap': snap})
+                     'phases': [], 't': tC, 'broke': None, 'ver': 2, 'snap': snap})
     todo = [r for r in recs if r['status'] == 'potential']
     k = candles_1m(min(r['t'] for r in todo) + M1, now) if todo else []
     for r in todo:
@@ -728,26 +729,25 @@ def c4_load(a, now):
                 break
             if not r['broke']:
                 if (t // M1) % 5 == 4 and (c - y) * sg > 0:       # the last minute of a 5m candle: its close is the 5m close
-                    r['broke'] = t; sc['note'] += ' Пробитие с закреплением %s.' % ts(t)
-                    sc['title'] = '%s по наклонке: пробита, жду тест' % ('ЛОНГ' if long else 'ШОРТ')
+                    r['broke'] = t; r['lvl'] = round(y, 2); sc['note'] += ' Пробитие с закреплением %s, наклонка в этот момент на %s — это уровень входа.' % (ts(t), num(y))
+                    sc['title'] = '%s по наклонке: пробита, жду возврат к %s' % ('ЛОНГ' if long else 'ШОРТ', num(y))
                 continue
             if (h > V) if long else (l < V):
-                r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Снят %s: цена ушла дальше конца пятёрки без теста наклонки.' % ts(t)
+                r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Снят %s: цена ушла дальше конца пятёрки без возврата к уровню пробития.' % ts(t)
                 break
-            d = (l - y) if long else (y - h)                      # how far this minute stayed beyond the line (negative = touched it)
-            b = r.get('bar') or [0, 0]
-            r['bar'] = [t // (5 * M1), min(d, b[1]) if b[0] == t // (5 * M1) else d]
+            # owner, 26 Dec: the entry is NOT where price touches the line on the way back, it is at the PRICE where the line
+            # was broken. So after the break the level is fixed (horizontal), and the test is the return to that level.
+            d = (l - r['lvl']) if long else (r['lvl'] - h)       # how far this minute stayed beyond the level (<= 0: it came back to it)
             if not r.get('away'):
-                # a test needs something to test: first one whole 5m candle must stand beyond the line, clear of it
-                if (t // M1) % 5 == 4 and r['bar'][1] > 0 and t - r['broke'] >= 5 * M1:
+                if d > 0:                                         # a test needs something to test: price first stands clear of the level
                     r['away'] = t
                 continue
             if d <= 0:
-                e = round(y, 2)
+                e = r['lvl']
                 if abs(e - C) < 0.0005 * e:
-                    r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Снят %s: тест пришёлся вплотную к стопу.' % ts(t)
+                    r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Снят %s: уровень входа вплотную к стопу.' % ts(t)
                     break
-                sc['plan'] = {'entry': e, 'stop': C, 'targets': [round(e + sg * ln * m, 2) for m in (1.0, 1.618, 2.618)], 'breakeven_at': V, 'entry_label': 'вход (тест наклонки)'}
+                sc['plan'] = {'entry': e, 'stop': C, 'targets': [round(e + sg * ln * m, 2) for m in (1.0, 1.618, 2.618)], 'breakeven_at': V, 'entry_label': 'вход (тест пробития)'}
                 sc['phase'] = 'in_trade'; sc['title'] = '%s по наклонке: вход %s на тесте, стоп %s' % ('ЛОНГ' if long else 'ШОРТ', num(e), num(C))
                 r['status'] = 'in_trade'; r['entry_time'] = chart.fmt_t(t, TZ)
                 r['sim'] = {'entry_t': t, 't': t, 'stop': float(C), 'be': False, 'next': 0, 'hits': [], 'closed': None,
