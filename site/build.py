@@ -164,6 +164,24 @@ def candles_1m(start_ms, end_ms):
     return res
 
 
+MIN_RISK = 0.003     # owner, 26 Dec 2026: in EVERY strategy drop trades where the way to the stop is under 0.3% of the entry price
+
+
+def tight_view(r):
+    """A taken trade whose stop is closer than MIN_RISK is shown and counted as NOT taken (the archive itself is not changed)."""
+    p = (r.get('snap') or {}).get('plan') or {}
+    if r.get('status') not in ('in_trade', 'done') or not p.get('entry') or not p.get('stop'):
+        return r
+    e, st = float(p['entry']), float(p['stop'])
+    if abs(e - st) >= MIN_RISK * e:
+        return r
+    v = dict(r); sn = dict(r['snap'])
+    sn['note'] = ((sn.get('note') or '') + ' Не взят: до стопа %s%% от цены входа, это меньше 0,3%%.' % num(abs(e - st) / e * 100)).strip()
+    v.update(status='no_entry', snap=sn, closed_at=(r.get('sim') or {}).get('entry_t') or r.get('last_seen', 0), tight=True)
+    v.pop('sim', None)
+    return v
+
+
 def key_of(sc):
     st = sc['five'].get('start') or sc['five'].get('i')
     return '%s-%s' % (sc['dir'], st[0].replace('-', '').replace(' ', '-').replace(':', '')[4:])
@@ -434,7 +452,7 @@ def lab_tabs(a, lab, recs, now):
     rv = lab.get('reviews') or {}
     R = lambda r: r['sim']['v1']['R']
     try:
-        main = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
+        main = [tight_view(r) for r in json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))]
     except Exception:
         main = []
     t0 = chart.parse_t(lab['search_started'], TZ) if lab.get('search_started') else now
@@ -543,7 +561,7 @@ def c2_load(a, now):
     """Reads Claude № 1's finished archive and keeps what passes the two conditions. Nothing is written back to it."""
     recs = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
     keep, rej = [], []
-    for r in recs:
+    for r in [tight_view(x) for x in recs]:
         m = c2_measure(r); r['_c2'] = m; r['_c2txt'] = c2_text(r, m)
         if r['status'] in ('in_trade', 'done'):
             if not r.get('sim'):
@@ -679,7 +697,7 @@ C4_RULES = """<article class="card plain"><h3>Чем № 4 отличается 
 <tr><th>Вход</th><td>По цене, на которой наклонка была пробита. После пробития цена отходит от этого уровня, потом возвращается к нему (тест пробития) — в этот момент вход. Не на касании самой наклонки: линия к тому времени уже ушла дальше.</td></tr>
 <tr><th>Стоп</th><td>За концом волны C.</td></tr>
 <tr><th>Остальное как раньше</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
-<tr><th>Когда входа нет</th><td>Цена ушла за конец волны C (откат продолжился), или после пробития ушла дальше конца пятёрки, так и не вернувшись к уровню пробития. Или стоп получился ближе 0,2% от цены входа — такие сделки не берём: в жизни такой стоп выбивает спредом, а в счёте он даёт дутые числа в R.</td></tr></table>
+<tr><th>Когда входа нет</th><td>Цена ушла за конец волны C (откат продолжился), или после пробития ушла дальше конца пятёрки, так и не вернувшись к уровню пробития. Или до стопа меньше 0,3% от цены входа — такие сделки не берём (общее правило всех стратегий).</td></tr></table>
 <p class="note">Точки пятёрки, B и C ставит взгляд глазами; линию, пробитие и тест считает арифметика по минутным свечам, без комиссий. «Закрепление» = закрытие пятиминутной свечи за линией — это толкование, его можно поменять. У прошлых сетапов точка C взята такой, какой её записал взгляд, иногда уже после движения, — к этим результатам доверия меньше.</p></article>"""
 
 
@@ -692,7 +710,7 @@ def c4_load(a, now):
         recs = json.load(open(os.path.join(a.prev, 'setups.json'), encoding='utf-8'))
     except Exception:
         recs = []
-    recs = [r for r in recs if r.get('ver') == 3]             # records counted by the first entry rule (touch of the line) are recounted
+    recs = [r for r in recs if r.get('ver') == 4]             # records counted by the first entry rule (touch of the line) are recounted
     have = {r['key'] for r in recs}
     pt = lambda x: isinstance(x, list) and len(x) >= 2
     tk = lambda t: t.replace('-', '').replace(' ', '-').replace(':', '')[4:]
@@ -712,7 +730,7 @@ def c4_load(a, now):
                 'title': '%s по наклонке: жду пробитие с закреплением и тест' % ('ЛОНГ' if long else 'ШОРТ'),
                 'note': 'Наклонка через конец пятёрки %s и вершину B %s. Стоп за C %s.' % (num(V[1]), num(B[1]), num(C[1]))}
         recs.append({'key': key, 'src': r['key'], 'sid': snap['id'], 'dir': sc['dir'], 'status': 'potential', 'first_seen': tC, 'last_seen': tC,
-                     'phases': [], 't': tC, 'broke': None, 'ver': 3, 'snap': snap})
+                     'phases': [], 't': tC, 'broke': None, 'ver': 4, 'snap': snap})
     todo = [r for r in recs if r['status'] == 'potential']
     k = candles_1m(min(r['t'] for r in todo) + M1, now) if todo else []
     for r in todo:
@@ -744,8 +762,8 @@ def c4_load(a, now):
                 continue
             if d <= 0:
                 e = r['lvl']
-                if abs(e - C) < 0.002 * e:                        # owner, 26 Dec: no trades with a stop closer than 0.2% of the entry price
-                    r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Не взят %s: стоп ближе 0,2%% от цены входа (вход %s, стоп %s).' % (ts(t), num(e), num(C))
+                if abs(e - C) < MIN_RISK * e:                     # owner, 26 Dec: no trades with a stop closer than 0.3% of the entry price
+                    r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Не взят %s: до стопа меньше 0,3%% от цены входа (вход %s, стоп %s).' % (ts(t), num(e), num(C))
                     break
                 sc['plan'] = {'entry': e, 'stop': C, 'targets': [round(e + sg * ln * m, 2) for m in (1.0, 1.618, 2.618)], 'breakeven_at': V, 'entry_label': 'вход (тест пробития)'}
                 sc['phase'] = 'in_trade'; sc['title'] = '%s по наклонке: вход %s на тесте, стоп %s' % ('ЛОНГ' if long else 'ШОРТ', num(e), num(C))
@@ -869,6 +887,7 @@ def main():
     else:
         recs = merge(a, st, now)
 
+    recs = [tight_view(r) for r in recs]; rej = [x for x in (tight_view(r) for r in rej) if x.get('sim')]
     by = lambda s: sorted([r for r in recs if r['status'] == s], key=lambda r: -r.get('closed_at', r.get('last_seen', 0)))
     work, pot, noe, done = by('in_trade'), by('potential'), by('no_entry'), sorted(by('done'), key=lambda r: -r['sim']['closed'])
     img = '../img/' if a.who == 'c2' else 'img/'
@@ -904,7 +923,8 @@ def main():
     else:
         s += 'Нет.'
     s += '</article><h2>Счётчик сетапов</h2><article class="card plain"><table>' + ''.join('<tr><td>%s</td><td>%d</td></tr>' % x for x in (
-        ('в работе', len(work)), ('потенциальных', len(pot)), ('снято без входа', len(noe)), ('отработало', len(done)))) + '</table><p class="meta">Архив ведётся с 20.12.2026 (у лаборатории — с 24.12.2026).</p></article>'
+        ('в работе', len(work)), ('потенциальных', len(pot)), ('снято без входа', len(noe)), ('отработало', len(done)),
+        ('из них не взято: до стопа меньше 0,3% от цены входа', sum(1 for r in noe if r.get('tight'))))) + '</table><p class="note">Правило всех стратегий (владелец, 26.12.2026): сделки, где ход цены до стопа меньше 0,3% от цены входа, не берутся и в итог не входят.</p><p class="meta">Архив ведётся с 20.12.2026 (у лаборатории — с 24.12.2026).</p></article>'
 
     hc = health_lab(d, st) if a.who == 'lab' else health_file(d, st) if d.get('from_file') else health(d, st); worst = max(x[1] for x in hc)
     hbox = ('<details id="hl" class="hl s%d" data-t="%d" data-s="%d"><summary><span class="dot"></span><span id="hlt">%s</span><small id="hla"></small></summary><table>' % (
