@@ -643,7 +643,7 @@ C7_RULES = """<article class="card plain"><h3>Чем № 7 отличается 
 <p class="note">Концы волн 1 и 2 взяты такими, какими их записал взгляд. Ордер ставится, когда взгляд впервые записал пятёрку как готовую. Остальное считает арифметика по минутным свечам, без комиссий. Цели от точки входа и безубыток за концом пятёрки — как в № 3, это толкование, его можно поменять.</p></article>"""
 
 
-def c3_load(a, now, impulse=False, w1=False):
+def c3_load(a, now, impulse=False, w1=False, stop5=False):
     """Claude № 3 (owner, 26 Dec 2026): a limit order at 0.618 of every finished five the look saved, stop behind the five's
     start, the rest as in Claude № 1. ARITHMETIC ONLY: the fives are the look's, chosen by eye; nothing is written back."""
     main = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
@@ -677,7 +677,7 @@ def c3_load(a, now, impulse=False, w1=False):
             w1p, w2p = five.get('i'), five.get('ii')
             if not (five.get('start') and pt(w1p) and pt(w2p)) or (w1p[1] - w2p[1]) * sg <= 0 or (V[1] - w1p[1]) * sg <= 0:
                 continue
-            e = w1p[1]; stop = w2p[1]; lv = 'вершина волны 1' if long else 'низ волны 1'
+            e = w1p[1]; stop = S[1] if stop5 else w2p[1]; lv = 'вершина волны 1' if long else 'низ волны 1'
         place = max(r['first_seen'], chart.parse_t(V[0], TZ) + M1)
         snap = {'id': sc.get('id', 'X'), 'dir': sc['dir'], 'phase': 'wait_618', 'five': five, 'fib': sc.get('fib'),
                 'title': '%s лимитом: %s = %s, стоп %s' % ('ЛОНГ' if long else 'ШОРТ', lv, num(e), num(stop)), 'lv': lv,
@@ -932,13 +932,16 @@ def home(a):
         except Exception:
             recs = None
         if recs is None:
-            rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td><td colspan="5">нет данных</td></tr>' % (SUB[k], WHO[k], NAME.get(k, '')))
+            rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td><td colspan="6">нет данных</td></tr>' % (SUB[k], WHO[k], NAME.get(k, '')))
             continue
         done = [r for r in recs if r['status'] == 'done' and r.get('sim')]
         cell = lambda v: '<td class="%s"><a href="%s"><b>%s</b></a></td>' % ('pos' if v > 0.005 else 'neg' if v < -0.005 else '', SUB[k], rr(v)) if done else '<td><a href="%s">—</a></td>' % SUB[k]
         R = [r['sim']['v1']['R'] for r in done]
-        rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td>%s%s<td><a href="%s">%d</a></td><td><a href="%s">%d / %d / %d</a></td><td><a href="%s">%d</a></td></tr>' % (
-            SUB[k], WHO[k], NAME.get(k, 'сама ищет и улучшает условия'), cell(sum(R)), cell(sum(r['sim']['v2']['R'] for r in done)), SUB[k], len(done),
+        run = best = 0                                        # owner, 26 Dec 2026: the longest unbroken run of stops, in the order the trades closed
+        for r in sorted(done, key=lambda r: r['sim']['closed']):
+            run = run + 1 if r['sim']['v1']['R'] < -0.005 else 0; best = max(best, run)
+        rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td>%s%s<td class="%s"><a href="%s"><b>%s</b></a></td><td><a href="%s">%d</a></td><td><a href="%s">%d / %d / %d</a></td><td><a href="%s">%d</a></td></tr>' % (
+            SUB[k], WHO[k], NAME.get(k, 'сама ищет и улучшает условия'), cell(sum(R)), cell(sum(r['sim']['v2']['R'] for r in done)), 'neg' if best else '', SUB[k], best if done else '—', SUB[k], len(done),
             SUB[k], sum(x > 0.005 for x in R), sum(abs(x) <= 0.005 for x in R), sum(x < -0.005 for x in R), SUB[k], sum(1 for r in recs if r['status'] == 'in_trade')))
     css = ('.sum{width:100%;border-collapse:collapse}.sum th{font-size:12px;color:var(--mut);font-weight:600;text-align:right;padding:8px 10px;white-space:nowrap}.sum th:first-child{text-align:left}'
            '.sum td{padding:0;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.sum td:first-child{text-align:left;white-space:normal}'
@@ -948,9 +951,9 @@ def home(a):
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — сводка</title><style>%s%s</style></head><body>' % (CSS, css),
             '<header>%s<h1>Монитор волн ETH · сводка стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('home'), ts(now)),
-            '<article class="card plain scroll"><table class="sum"><tr><th>Стратегия</th><th>Вар. №1</th><th>Вар. №2</th><th>Сделок</th><th>Плюс / ноль / минус</th><th>В работе</th></tr>',
+            '<article class="card plain scroll"><table class="sum"><tr><th>Стратегия</th><th>Вар. №1</th><th>Вар. №2</th><th>Стопов подряд</th><th>Сделок</th><th>Плюс / ноль / минус</th><th>В работе</th></tr>',
             '\n'.join(rows), '</table></article>',
-            '<p class="note">Нажмите на строку, чтобы открыть стратегию. Итог — по закрытым сделкам. Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. '
+            '<p class="note">Нажмите на строку, чтобы открыть стратегию. Итог — по закрытым сделкам. «Стопов подряд» — самая длинная непрерывная серия убыточных сделок (максимальная просадка); безубыток серию прерывает. Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. '
             'Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>',
             '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer></body></html>']
     os.makedirs(a.out, exist_ok=True)
