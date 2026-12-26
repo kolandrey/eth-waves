@@ -499,37 +499,20 @@ def lab_tabs(a, lab, recs, now):
 C2_LO, C2_HI = 0.6, 1.618     # owner, 26 Dec 2026: wave C from 0.6 to 1.618 of wave A
 
 
-def c2_measure(rec, cache):
-    """Claude № 2 = the same setups as Claude № 1 plus two conditions of the owner (26 Dec 2026). ARITHMETIC ONLY on points
-    the look chose by eye: 1) C is 0.6..1.618 of A; 2) the last inner wave of C is swallowed sharply: price returns to its
-    start (the entry level) in less time than that wave itself took."""
-    sc = rec['snap']; abc = sc.get('abc') or {}; five = sc['five']; plan = sc.get('plan') or {}
+def c2_measure(rec):
+    """Claude № 2 = the same setups as Claude № 1 plus two conditions of the owner (26 Dec 2026):
+    1) C is 0.6..1.618 of A — arithmetic on the points the look chose by eye;
+    2) the pullback is a clear 5-3-5: A is five waves and C is five waves. That is judged BY EYE by the look and saved
+       as abc.a5 / abc.c5 (true/false); the page only reads it. (The first version of condition 2, a "sharp break"
+       measured in minutes, was dropped by the owner the same day: on past trades it kept only stops.)"""
+    sc = rec['snap']; abc = sc.get('abc') or {}; five = sc['five']
     pt = lambda x: isinstance(x, list) and len(x) >= 2
     A, B, C = abc.get('A'), abc.get('B'), abc.get('C'); v = five.get('v') or five.get('end')
-    m = {'ratio': None, 'c1': None, 'c2': None, 'ret': None, 'dur': None, 'deadline': None, 'hind': False}
+    m = {'ratio': None, 'c1': None, 'c2': None, 'a5': abc.get('a5'), 'c5': abc.get('c5')}
     if pt(A) and pt(B) and pt(C) and pt(v) and abs(A[1] - v[1]) > 0:
         m['ratio'] = abs(C[1] - B[1]) / abs(A[1] - v[1]); m['c1'] = C2_LO <= m['ratio'] <= C2_HI
-    c4 = abc.get('c4')
-    if not pt(c4) and pt(B) and pt(C) and plan.get('entry') and rec['status'] in ('in_trade', 'done'):
-        # older setups: the look did not save where C's last inner wave began. The entry level IS that point's price,
-        # so its time is the last minute before C's end when price was still beyond the entry level.
-        m['hind'] = True
-        if rec['key'] not in cache:
-            e = float(plan['entry']); long = rec['dir'] == 'long'; tol = e * 0.0003
-            try:
-                k = candles_1m(chart.parse_t(B[0], TZ), chart.parse_t(C[0], TZ) + M1)
-                k = [x for x in k if (x[2] >= e - tol if long else x[3] <= e + tol)]
-                cache[rec['key']] = [chart.fmt_t(k[-1][0], TZ), e] if k else False
-            except Exception as ex:
-                print('c4 not found', rec['key'], type(ex).__name__)
-        c4 = cache.get(rec['key'])
-    if pt(c4) and pt(C):
-        tC, t4 = chart.parse_t(C[0], TZ), chart.parse_t(c4[0], TZ)
-        if tC > t4:
-            m['dur'] = (tC - t4) // 60000; m['deadline'] = tC + (tC - t4)
-            et = (rec.get('sim') or {}).get('entry_t')
-            if et and et >= tC:
-                m['ret'] = (et - tC) // 60000; m['c2'] = m['ret'] < m['dur']
+    if isinstance(m['a5'], bool) and isinstance(m['c5'], bool):
+        m['c2'] = m['a5'] and m['c5']
     return m
 
 
@@ -539,25 +522,20 @@ def c2_text(rec, m):
         o.append('C = %s от A — %s' % (num(m['ratio']), 'подходит' if m['c1'] else 'не подходит (нужно от 0,6 до 1,618)'))
     else:
         o.append('A и C ещё не размечены')
+    yn = lambda x: 'пять волн' if x else 'пяти волн нет'
     if m['c2'] is not None:
-        o.append('возврат к уровню входа за %d мин, пятая волна в C шла %d мин — %s' % (m['ret'], m['dur'], 'резко, подходит' if m['c2'] else 'вяло, не подходит'))
-    elif m['deadline'] and rec['status'] == 'potential':
-        o.append('слом засчитывается, если случится до %s' % ts(m['deadline']))
-    elif rec['status'] in ('in_trade', 'done'):
-        o.append('резкость слома измерить не удалось')
-    return 'Условия № 2: ' + ' · '.join(o) + (' (замер задним числом)' if m['hind'] else '')
+        o.append('A: %s, C: %s — %s' % (yn(m['a5']), yn(m['c5']), 'это 5-3-5, подходит' if m['c2'] else 'не 5-3-5, не подходит'))
+    elif m['ratio'] is not None:
+        o.append('состав волн A и C (5-3-5) не проверен')
+    return 'Условия № 2: ' + ' · '.join(o)
 
 
 def c2_load(a, now):
     """Reads Claude № 1's finished archive and keeps what passes the two conditions. Nothing is written back to it."""
     recs = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
-    try:
-        cache = json.load(open(os.path.join(a.prev, 'c4.json'), encoding='utf-8'))
-    except Exception:
-        cache = {}
     keep, rej = [], []
     for r in recs:
-        m = c2_measure(r, cache); r['_c2'] = m; r['_c2txt'] = c2_text(r, m)
+        m = c2_measure(r); r['_c2'] = m; r['_c2txt'] = c2_text(r, m)
         if r['status'] in ('in_trade', 'done'):
             if not r.get('sim'):
                 continue
@@ -565,16 +543,15 @@ def c2_load(a, now):
         elif m['c1'] is not False:
             keep.append(r)
     os.makedirs(a.out, exist_ok=True)
-    json.dump(cache, open(os.path.join(a.out, 'c4.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False)
     json.dump([{k: v for k, v in r.items() if k != '_c2txt'} for r in keep + rej], open(os.path.join(a.out, 'setups.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
     return keep, rej
 
 
 C2_RULES = """<article class="card plain"><h3>Чем № 2 отличается от № 1</h3><p class="lead">Сетапы ищет тот же взгляд, что и в «Claude № 1», по тем же правилам. В «Claude № 2» попадают только те входы, которые проходят два дополнительных условия владельца (с 26.12.2026).</p>
 <table class="kv"><tr><th>Условие 1</th><td>Волны A и C примерно одного размера: C от 0,6 до 1,618 длины A. Иначе это не A-B-C, сетап пропускаем.</td></tr>
-<tr><th>Условие 2</th><td>Пятая волна внутри C поглощается резко, и на этом происходит слом. «Резко» считается так: цена вернулась к началу этой пятой волны (это уровень входа) быстрее, чем шла сама пятая волна.</td></tr>
+<tr><th>Условие 2</th><td>Откат — чёткое 5-3-5: волна A состоит из пяти волн и волна C состоит из пяти волн. Пять волн можно читать на более мелком таймфрейме (вплоть до минутного), но они должны там быть — тогда слом пятой волны в C и есть вход. Если пять волн в A или в C не читаются чётко, сетап пропускаем.</td></tr>
 <tr><th>Что не меняется</th><td>Вход, стоп, безубыток и цели — как в № 1.</td></tr></table>
-<p class="note">Размеры волн и время считает арифметика по точкам, которые взгляд поставил глазами. У сетапов до 26.12 начало пятой волны в C взгляд не записывал: оно найдено по цене входа, такие сетапы помечены «замер задним числом».</p></article>"""
+<p class="note">Размер волн считает арифметика по точкам, которые взгляд поставил глазами. Состав волн A и C взгляд оценивает глазами и записывает в сетап. У сетапов до 26.12 состав волн не записан: они стоят во вкладке «Отсеяно» с пометкой «не проверен» и в итог № 2 не входят. Первый вариант условия 2 («резкий слом») снят владельцем 26.12: на прошлых сделках он оставлял одни стопы.</p></article>"""
 
 
 def c2_tabs(a, recs, rej, now):
@@ -587,11 +564,11 @@ def c2_tabs(a, recs, rej, now):
     s = '<div class="big">'
     both = dn(recs) + dn(rej)
     for nm, lst in (('Claude № 1 · все входы', dn(main)), ('Claude № 2 · прошли оба условия', dn(recs)),
-                    ('Только условие 1 (размер C)', [r for r in both if r['_c2']['c1']]), ('Только условие 2 (резкий слом)', [r for r in both if r['_c2']['c2']])):
+                    ('Только условие 1 (размер C)', [r for r in both if r['_c2']['c1']]), ('Только условие 2 (5-3-5)', [r for r in both if r['_c2']['c2']])):
         v = [R(r) for r in lst]
         s += '<div><span>%s · вариант №1</span><b class="%s">%s</b><span>%d закрыто · плюс %d, ноль %d, минус %d</span></div>' % (
             nm, 'pos' if sum(v) > 0 else 'neg' if sum(v) < 0 else '', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v))
-    s += '</div><p class="note">Сделки до 26.12.2026 отобраны задним числом — это проверка условий на прошлом, не доказательство.</p>'
+    s += '</div><p class="note">У сделок до 26.12.2026 условие 1 посчитано задним числом, а условие 2 (5-3-5) не проверялось — в итог № 2 они не входят.</p>'
     rows = sorted(rej, key=lambda r: -r['sim']['entry_t'])
     j = '<p class="note">Входы «Claude № 1», которые «Claude № 2» пропускает, и чем они закончились.</p><article class="card plain scroll">' + (
         '<table><tr><th>Сетап</th><th>Вход</th><th>Почему пропуск</th><th>Итог в № 1</th></tr>' + ''.join(
