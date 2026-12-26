@@ -39,6 +39,17 @@ jobs:
         run: |
           if [ -z "$WATCHER_URL" ]; then echo "secret WATCHER_URL is not set yet: nothing to do"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           python site/build.py --prev prev --out out --who claude
+      - name: Build the Claude No 2 page (the same setups as Claude No 1, filtered by two extra conditions; a failure here must not stop the other pages)
+        if: steps.build.outputs.skip != '1'
+        env:
+          WATCHER_URL: ${{ secrets.WATCHER_URL }}
+        run: |
+          if python site/build.py --base out --prev prev/c2 --out out_c2 --who c2; then
+            rm -rf out/c2 && mv out_c2 out/c2
+          else
+            rm -rf out_c2 out/c2
+            if [ -f prev/c2/index.html ]; then cp -r prev/c2 out/c2; echo "Claude No 2 page: build failed, the previous one is kept"; fi
+          fi
       - name: Build the GPT page (its state is a file in its private repository; a failure here must not stop the Claude page)
         if: steps.build.outputs.skip != '1'
         env:

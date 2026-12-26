@@ -245,7 +245,7 @@ def app_files(a):
     for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
         shutil.copy(os.path.join(src, f), os.path.join(a.out, f))
     name = 'Волны ETH — ' + WHO[a.who]
-    man = {'name': name, 'short_name': {'claude': 'Волны ETH', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
+    man = {'name': name, 'short_name': {'claude': 'Волны ETH', 'c2': 'Волны №2', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
            'display': 'standalone', 'background_color': '#111827', 'theme_color': '#111827',
            'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
                      {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
@@ -310,11 +310,13 @@ def plan_rows(rec, price=None):
     return o
 
 
-def block(rec, price=None):
+def block(rec, price=None, img='img/'):
     sc = rec['snap']; ttl = sc.get('title') or sc['id']
     o = ['<article class="card %s">' % rec['dir'], '<h3><span class="tag">%s</span> %s</h3>' % (side(rec), esc(ttl))]
     if rec.get('pic'):                               # owner: the chart first, the numbers after it
-        o.append('<a class="pic" href="img/%s.png?v=%d"><img loading="lazy" src="img/%s.png?v=%d" alt="%s"></a>' % (rec['key'], rec['last_seen'] // 60000, rec['key'], rec['last_seen'] // 60000, esc(ttl)))
+        o.append('<a class="pic" href="%s%s.png?v=%d"><img loading="lazy" src="%s%s.png?v=%d" alt="%s"></a>' % (img, rec['key'], rec['last_seen'] // 60000, img, rec['key'], rec['last_seen'] // 60000, esc(ttl)))
+    if rec.get('_c2txt'):
+        o.append('<p class="lead">%s</p>' % esc(rec['_c2txt']))
     if rec['status'] == 'potential':
         o.append('<p class="lead">Фаза: <b>%s</b></p>' % esc(PHASE.get(sc.get('phase'), sc.get('phase'))))
     if rec['status'] == 'no_entry':
@@ -374,9 +376,9 @@ tick();setInterval(tick,30000);
 """
 
 
-WHO = {'claude': 'Claude № 1', 'gpt': 'GPT', 'lab': 'Лаборатория'}
-SUB = {'claude': '', 'gpt': 'gpt/', 'lab': 'lab/'}
-SHOWN = ('claude', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
+WHO = {'claude': 'Claude № 1', 'c2': 'Claude № 2', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+SUB = {'claude': '', 'c2': 'c2/', 'gpt': 'gpt/', 'lab': 'lab/'}
+SHOWN = ('claude', 'c2', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
 
 def switch(who):
@@ -494,22 +496,112 @@ def lab_tabs(a, lab, recs, now):
     return [('err', 'Разбор ошибок', len(own), e), ('cond', 'Условия входа', len([q for q in lab.get('conditions') or [] if not q.get('removed')]), c), ('cmp', 'Сравнение', None, s)]
 
 
-def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--prev', default='prev'); ap.add_argument('--out', default='out')
-    ap.add_argument('--who', default='claude', choices=sorted(WHO)); ap.add_argument('--placeholder', action='store_true'); ap.add_argument('--state-file'); ap.add_argument('--base', default='out')
-    a = ap.parse_args()
-    if a.placeholder:
-        return placeholder(a)
-    now = now_ms()
+C2_LO, C2_HI = 0.6, 1.618     # owner, 26 Dec 2026: wave C from 0.6 to 1.618 of wave A
+
+
+def c2_measure(rec, cache):
+    """Claude № 2 = the same setups as Claude № 1 plus two conditions of the owner (26 Dec 2026). ARITHMETIC ONLY on points
+    the look chose by eye: 1) C is 0.6..1.618 of A; 2) the last inner wave of C is swallowed sharply: price returns to its
+    start (the entry level) in less time than that wave itself took."""
+    sc = rec['snap']; abc = sc.get('abc') or {}; five = sc['five']; plan = sc.get('plan') or {}
+    pt = lambda x: isinstance(x, list) and len(x) >= 2
+    A, B, C = abc.get('A'), abc.get('B'), abc.get('C'); v = five.get('v') or five.get('end')
+    m = {'ratio': None, 'c1': None, 'c2': None, 'ret': None, 'dur': None, 'deadline': None, 'hind': False}
+    if pt(A) and pt(B) and pt(C) and pt(v) and abs(A[1] - v[1]) > 0:
+        m['ratio'] = abs(C[1] - B[1]) / abs(A[1] - v[1]); m['c1'] = C2_LO <= m['ratio'] <= C2_HI
+    c4 = abc.get('c4')
+    if not pt(c4) and pt(B) and pt(C) and plan.get('entry') and rec['status'] in ('in_trade', 'done'):
+        # older setups: the look did not save where C's last inner wave began. The entry level IS that point's price,
+        # so its time is the last minute before C's end when price was still beyond the entry level.
+        m['hind'] = True
+        if rec['key'] not in cache:
+            e = float(plan['entry']); long = rec['dir'] == 'long'; tol = e * 0.0003
+            try:
+                k = candles_1m(chart.parse_t(B[0], TZ), chart.parse_t(C[0], TZ) + M1)
+                k = [x for x in k if (x[2] >= e - tol if long else x[3] <= e + tol)]
+                cache[rec['key']] = [chart.fmt_t(k[-1][0], TZ), e] if k else False
+            except Exception as ex:
+                print('c4 not found', rec['key'], type(ex).__name__)
+        c4 = cache.get(rec['key'])
+    if pt(c4) and pt(C):
+        tC, t4 = chart.parse_t(C[0], TZ), chart.parse_t(c4[0], TZ)
+        if tC > t4:
+            m['dur'] = (tC - t4) // 60000; m['deadline'] = tC + (tC - t4)
+            et = (rec.get('sim') or {}).get('entry_t')
+            if et and et >= tC:
+                m['ret'] = (et - tC) // 60000; m['c2'] = m['ret'] < m['dur']
+    return m
+
+
+def c2_text(rec, m):
+    o = []
+    if m['ratio'] is not None:
+        o.append('C = %s от A — %s' % (num(m['ratio']), 'подходит' if m['c1'] else 'не подходит (нужно от 0,6 до 1,618)'))
+    else:
+        o.append('A и C ещё не размечены')
+    if m['c2'] is not None:
+        o.append('возврат к уровню входа за %d мин, пятая волна в C шла %d мин — %s' % (m['ret'], m['dur'], 'резко, подходит' if m['c2'] else 'вяло, не подходит'))
+    elif m['deadline'] and rec['status'] == 'potential':
+        o.append('слом засчитывается, если случится до %s' % ts(m['deadline']))
+    elif rec['status'] in ('in_trade', 'done'):
+        o.append('резкость слома измерить не удалось')
+    return 'Условия № 2: ' + ' · '.join(o) + (' (замер задним числом)' if m['hind'] else '')
+
+
+def c2_load(a, now):
+    """Reads Claude № 1's finished archive and keeps what passes the two conditions. Nothing is written back to it."""
+    recs = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
     try:
-        d = lab_state(now) if a.who == 'lab' else adapt_file(a.state_file, now) if a.state_file else mon.call({'a': 'get'})
-    except Exception as ex:
-        sys.exit('cannot read the state: ' + type(ex).__name__)
-    if a.who == 'lab' and d.get('ok') and not d.get('state'):
-        d['state'] = {'scenarios': [], 'journal': ['Лаборатория ещё не сделала первый взгляд.']}
-    if not d.get('ok') or not d.get('state'):
-        sys.exit('no state from the watcher: site left as it was')
-    st = d['state']; price = d.get('price')
+        cache = json.load(open(os.path.join(a.prev, 'c4.json'), encoding='utf-8'))
+    except Exception:
+        cache = {}
+    keep, rej = [], []
+    for r in recs:
+        m = c2_measure(r, cache); r['_c2'] = m; r['_c2txt'] = c2_text(r, m)
+        if r['status'] in ('in_trade', 'done'):
+            if not r.get('sim'):
+                continue
+            (keep if m['c1'] and m['c2'] else rej).append(r)
+        elif m['c1'] is not False:
+            keep.append(r)
+    os.makedirs(a.out, exist_ok=True)
+    json.dump(cache, open(os.path.join(a.out, 'c4.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False)
+    json.dump([{k: v for k, v in r.items() if k != '_c2txt'} for r in keep + rej], open(os.path.join(a.out, 'setups.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
+    return keep, rej
+
+
+C2_RULES = """<article class="card plain"><h3>Чем № 2 отличается от № 1</h3><p class="lead">Сетапы ищет тот же взгляд, что и в «Claude № 1», по тем же правилам. В «Claude № 2» попадают только те входы, которые проходят два дополнительных условия владельца (с 26.12.2026).</p>
+<table class="kv"><tr><th>Условие 1</th><td>Волны A и C примерно одного размера: C от 0,6 до 1,618 длины A. Иначе это не A-B-C, сетап пропускаем.</td></tr>
+<tr><th>Условие 2</th><td>Пятая волна внутри C поглощается резко, и на этом происходит слом. «Резко» считается так: цена вернулась к началу этой пятой волны (это уровень входа) быстрее, чем шла сама пятая волна.</td></tr>
+<tr><th>Что не меняется</th><td>Вход, стоп, безубыток и цели — как в № 1.</td></tr></table>
+<p class="note">Размеры волн и время считает арифметика по точкам, которые взгляд поставил глазами. У сетапов до 26.12 начало пятой волны в C взгляд не записывал: оно найдено по цене входа, такие сетапы помечены «замер задним числом».</p></article>"""
+
+
+def c2_tabs(a, recs, rej, now):
+    R = lambda r: r['sim']['v1']['R']
+    try:
+        main = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
+    except Exception:
+        main = []
+    dn = lambda lst: [r for r in lst if r['status'] == 'done' and r.get('sim')]
+    s = '<div class="big">'
+    both = dn(recs) + dn(rej)
+    for nm, lst in (('Claude № 1 · все входы', dn(main)), ('Claude № 2 · прошли оба условия', dn(recs)),
+                    ('Только условие 1 (размер C)', [r for r in both if r['_c2']['c1']]), ('Только условие 2 (резкий слом)', [r for r in both if r['_c2']['c2']])):
+        v = [R(r) for r in lst]
+        s += '<div><span>%s · вариант №1</span><b class="%s">%s</b><span>%d закрыто · плюс %d, ноль %d, минус %d</span></div>' % (
+            nm, 'pos' if sum(v) > 0 else 'neg' if sum(v) < 0 else '', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v))
+    s += '</div><p class="note">Сделки до 26.12.2026 отобраны задним числом — это проверка условий на прошлом, не доказательство.</p>'
+    rows = sorted(rej, key=lambda r: -r['sim']['entry_t'])
+    j = '<p class="note">Входы «Claude № 1», которые «Claude № 2» пропускает, и чем они закончились.</p><article class="card plain scroll">' + (
+        '<table><tr><th>Сетап</th><th>Вход</th><th>Почему пропуск</th><th>Итог в № 1</th></tr>' + ''.join(
+            '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s%s</td></tr>' % (side(r), r['key'], esc(r.get('entry_time') or '—'), esc(r['_c2txt'].replace('Условия № 2: ', '')),
+                                                                    rr(R(r)), '' if r['status'] == 'done' else ' (идёт)') for r in rows) + '</table>' if rows else 'Пока нет.') + '</article>'
+    return s, [('rej', 'Отсеяно', len(rej), j), ('rules', 'Условия', None, C2_RULES)]
+
+
+def merge(a, st, now):
+    """Claude № 1 and the lab: brings the look's saved scenarios into the archive of setups and follows the taken ones."""
     os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
     try:
         recs = json.load(open(os.path.join(a.prev, 'setups.json'), encoding='utf-8'))
@@ -567,10 +659,35 @@ def main():
         else:
             shutil.copy(old, dst); rec['pic'] = True
     json.dump(recs, open(os.path.join(a.out, 'setups.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
+    return recs
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('--prev', default='prev'); ap.add_argument('--out', default='out')
+    ap.add_argument('--who', default='claude', choices=sorted(WHO)); ap.add_argument('--placeholder', action='store_true'); ap.add_argument('--state-file'); ap.add_argument('--base', default='out')
+    a = ap.parse_args()
+    if a.placeholder:
+        return placeholder(a)
+    now = now_ms()
+    try:
+        d = lab_state(now) if a.who == 'lab' else adapt_file(a.state_file, now) if a.state_file else mon.call({'a': 'get'})
+    except Exception as ex:
+        sys.exit('cannot read the state: ' + type(ex).__name__)
+    if a.who == 'lab' and d.get('ok') and not d.get('state'):
+        d['state'] = {'scenarios': [], 'journal': ['Лаборатория ещё не сделала первый взгляд.']}
+    if not d.get('ok') or not d.get('state'):
+        sys.exit('no state from the watcher: site left as it was')
+    st = d['state']; price = d.get('price')
+    rej = []
+    if a.who == 'c2':
+        recs, rej = c2_load(a, now)
+    else:
+        recs = merge(a, st, now)
 
     by = lambda s: sorted([r for r in recs if r['status'] == s], key=lambda r: -r.get('closed_at', r.get('last_seen', 0)))
     work, pot, noe, done = by('in_trade'), by('potential'), by('no_entry'), sorted(by('done'), key=lambda r: -r['sim']['closed'])
-    cards = lambda lst, empty: '\n'.join(block(r, price) for r in lst) if lst else '<p class="empty">%s</p>' % empty
+    img = '../img/' if a.who == 'c2' else 'img/'
+    cards = lambda lst, empty: '\n'.join(block(r, price, img) for r in lst) if lst else '<p class="empty">%s</p>' % empty
 
     w = cards(work, 'Сейчас сетапов в работе нет.')
     w += '<h2>Последние записи монитора</h2><article class="card plain"><ul>' + ''.join('<li>%s</li>' % esc(j) for j in (st.get('journal') or [])[-5:][::-1]) + '</ul></article>'
@@ -614,6 +731,10 @@ def main():
             ('stats', 'Статистика', None, s)]
     if a.who == 'lab':
         tabs += lab_tabs(a, d['lab'], recs, now)
+    if a.who == 'c2':
+        top, more = c2_tabs(a, recs, rej, now)
+        tabs[4] = ('stats', 'Статистика', None, top + s)
+        tabs += more
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
             '<header>%s<h1>Монитор волн ETH · %s</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p>%s</header>' % (
