@@ -572,15 +572,15 @@ def c2_tabs(a, recs, rej, now):
     dn = lambda lst: [r for r in lst if r['status'] == 'done' and r.get('sim')]
     s = '<div class="big">'
     both = dn(recs) + dn(rej)
-    for nm, lst in (('Claude № 1 · все входы', dn(main)), ('Claude № 2 · прошли оба условия', dn(recs)),
+    for nm, lst in (('Оба условия вместе', dn(recs)),
                     ('Только условие 1 (размер C)', [r for r in both if r['_c2']['c1']]), ('Только условие 2 (5-3-5)', [r for r in both if r['_c2']['c2']])):
         v = [R(r) for r in lst]
         s += '<div><span>%s · вариант №1</span><b class="%s">%s</b><span>%d закрыто · плюс %d, ноль %d, минус %d</span></div>' % (
             nm, 'pos' if sum(v) > 0 else 'neg' if sum(v) < 0 else '', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v))
     s += '</div><p class="note">Входы до вечера 26.12.2026 разложены задним числом: исход уже был известен, поэтому это проверка условий на прошлом, а не доказательство.</p>'
     rows = sorted(rej, key=lambda r: -r['sim']['entry_t'])
-    j = '<p class="note">Входы «Claude № 1», которые «Claude № 2» пропускает, и чем они закончились.</p><article class="card plain scroll">' + (
-        '<table><tr><th>Сетап</th><th>Вход</th><th>Почему пропуск</th><th>Итог в № 1</th></tr>' + ''.join(
+    j = '<p class="note">Входы, которые «Claude № 2» пропускает из-за своих условий, и чем они закончились.</p><article class="card plain scroll">' + (
+        '<table><tr><th>Сетап</th><th>Вход</th><th>Почему пропуск</th><th>Чем закончился</th></tr>' + ''.join(
             '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s%s</td></tr>' % (side(r), r['key'], esc(r.get('entry_time') or '—'), esc(r['_c2txt'].replace('Условия № 2: ', '')),
                                                                     rr(R(r)), '' if r['status'] == 'done' else ' (идёт)') for r in rows) + '</table>' if rows else 'Пока нет.') + '</article>'
     return s, [('rej', 'Отсеяно', len(rej), j), ('rules', 'Условия', None, C2_RULES)]
@@ -593,21 +593,6 @@ C3_RULES = """<article class="card plain"><h3>Чем № 3 отличается 
 <tr><th>Когда ордер снимается</th><td>Если цена до касания 0,618 ушла дальше конца пятёрки: пятёрка продолжилась, уровень уже другой.</td></tr>
 <tr><th>Когда входа нет</th><td>Если к моменту, когда взгляд заметил готовую пятёрку, цена уже прошла 0,618 — ордер поставить было нельзя, сетап помечен «пропущен».</td></tr></table>
 <p class="note">Ордер ставится в момент, когда взгляд впервые записал пятёрку как готовую, — не раньше. Всё остальное считает арифметика по минутным свечам, без комиссий. Цели отложены от точки входа, потому что конец отката в момент входа ещё неизвестен — это толкование, его можно поменять.</p></article>"""
-
-
-def c3_top(a, recs):
-    R = lambda r: r['sim']['v1']['R']
-    try:
-        main = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
-    except Exception:
-        main = []
-    dn = lambda lst: [r for r in lst if r['status'] == 'done' and r.get('sim')]
-    s = '<div class="big">'
-    for nm, lst in (('Claude № 1 · вход на сломе', dn(main)), ('Claude № 3 · лимит на 0,618', dn(recs))):
-        v = [R(r) for r in lst]
-        s += '<div><span>%s · вариант №1</span><b class="%s">%s</b><span>%d закрыто · плюс %d, ноль %d, минус %d</span></div>' % (
-            nm, 'pos' if sum(v) > 0 else 'neg' if sum(v) < 0 else '', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v))
-    return s + '</div><p class="note">Риск в № 3 другой, чем в № 1 (стоп дальше — за началом пятёрки), поэтому 1 R здесь и там — разные суммы в долларах на одну монету. Сравнивать можно только в R.</p>'
 
 
 def c3_load(a, now):
@@ -822,7 +807,6 @@ def main():
     if a.who == 'lab':
         tabs += lab_tabs(a, d['lab'], recs, now)
     if a.who == 'c3':
-        tabs[4] = ('stats', 'Статистика', None, c3_top(a, recs) + s)
         tabs.append(('rules', 'Условия', None, C3_RULES))
     if a.who == 'c2':
         top, more = c2_tabs(a, recs, rej, now)
