@@ -245,7 +245,7 @@ def app_files(a):
     for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
         shutil.copy(os.path.join(src, f), os.path.join(a.out, f))
     name = 'Волны ETH — ' + WHO[a.who]
-    man = {'name': name, 'short_name': {'claude': 'Волны ETH', 'c2': 'Волны №2', 'c3': 'Волны №3', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
+    man = {'name': name, 'short_name': {'claude': 'Волны ETH', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
            'display': 'standalone', 'background_color': '#111827', 'theme_color': '#111827',
            'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
                      {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
@@ -376,9 +376,9 @@ tick();setInterval(tick,30000);
 """
 
 
-WHO = {'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'gpt': 'GPT', 'lab': 'Лаборатория'}
-SUB = {'claude': '', 'c2': 'c2/', 'c3': 'c3/', 'gpt': 'gpt/', 'lab': 'lab/'}
-SHOWN = ('claude', 'c2', 'c3', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
+WHO = {'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+SUB = {'claude': '', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'gpt': 'gpt/', 'lab': 'lab/'}
+SHOWN = ('claude', 'c2', 'c3', 'c4', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
 
 def switch(who):
@@ -673,6 +673,114 @@ def c3_load(a, now):
     return recs
 
 
+C4_RULES = """<article class="card plain"><h3>Чем № 4 отличается от № 1</h3><p class="lead">Пятёрку и откат A-B-C находит тот же взгляд, что и в «Claude № 1». Вход другой: по наклонной линии (владелец, 26.12.2026).</p>
+<table class="kv"><tr><th>Наклонка</th><td>Линия через конец пятёрки и вершину волны B, продлённая дальше.</td></tr>
+<tr><th>Пробитие</th><td>После конца волны C цена пробивает наклонку с закреплением: пятиминутная свеча закрылась за линией. Прокол тенью не считается.</td></tr>
+<tr><th>Вход</th><td>После пробития цена сначала отходит от наклонки (целая пятиминутная свеча за линией, не касаясь её), потом возвращается и касается линии — это тест пробития и вход, по цене линии в момент касания.</td></tr>
+<tr><th>Стоп</th><td>За концом волны C.</td></tr>
+<tr><th>Остальное как раньше</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
+<tr><th>Когда входа нет</th><td>Цена ушла за конец волны C (откат продолжился), или после пробития ушла дальше конца пятёрки, так и не вернувшись к линии.</td></tr></table>
+<p class="note">Точки пятёрки, B и C ставит взгляд глазами; линию, пробитие и тест считает арифметика по минутным свечам, без комиссий. «Закрепление» = закрытие пятиминутной свечи за линией — это толкование, его можно поменять. У прошлых сетапов точка C взята такой, какой её записал взгляд, иногда уже после движения, — к этим результатам доверия меньше.</p></article>"""
+
+
+def c4_load(a, now):
+    """Claude № 4 (owner, 26 Dec 2026, shown on his drawing): the trendline through the five's end and the top of B; a break
+    WITH a close beyond it (not a wick), then a test of the broken line = entry; stop behind C; breakeven and targets as
+    in № 3 (targets from the entry). ARITHMETIC ONLY on the look's points; nothing is written back to its archive."""
+    main = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
+    try:
+        recs = json.load(open(os.path.join(a.prev, 'setups.json'), encoding='utf-8'))
+    except Exception:
+        recs = []
+    have = {r['key'] for r in recs}
+    pt = lambda x: isinstance(x, list) and len(x) >= 2
+    tk = lambda t: t.replace('-', '').replace(' ', '-').replace(':', '')[4:]
+    for r in sorted(main, key=lambda r: r['first_seen']):
+        sc = r.get('snap') or {}; five = sc.get('five') or {}; abc = sc.get('abc') or {}
+        S = five.get('start') or five.get('i'); V = five.get('v') or five.get('end'); B = abc.get('B'); C = abc.get('C')
+        if not (pt(S) and pt(V) and pt(B) and pt(C)) or sc.get('dir') not in ('long', 'short'):
+            continue
+        key = '%s-%s-%s' % (sc['dir'], tk(V[0]), tk(C[0]))
+        tV, tB, tC = (chart.parse_t(x[0], TZ) for x in (V, B, C))
+        long = sc['dir'] == 'long'; sg = 1 if long else -1
+        if key in have or not (tV < tB < tC) or (V[1] - S[1]) * sg <= 0 or (V[1] - C[1]) * sg <= 0:
+            continue
+        have.add(key)
+        snap = {'id': sc.get('id', 'X'), 'dir': sc['dir'], 'phase': 'plan', 'five': five, 'fib': sc.get('fib'),
+                'abc': {'A': abc.get('A'), 'B': B, 'C': C}, 'line': [tV, V[1], tB, B[1]],
+                'title': '%s по наклонке: жду пробитие с закреплением и тест' % ('ЛОНГ' if long else 'ШОРТ'),
+                'note': 'Наклонка через конец пятёрки %s и вершину B %s. Стоп за C %s.' % (num(V[1]), num(B[1]), num(C[1]))}
+        recs.append({'key': key, 'src': r['key'], 'sid': snap['id'], 'dir': sc['dir'], 'status': 'potential', 'first_seen': tC, 'last_seen': tC,
+                     'phases': [], 't': tC, 'broke': None, 'snap': snap})
+    todo = [r for r in recs if r['status'] == 'potential']
+    k = candles_1m(min(r['t'] for r in todo) + M1, now) if todo else []
+    for r in todo:
+        sc = r['snap']; long = r['dir'] == 'long'; sg = 1 if long else -1
+        t0, p0, t1, p1 = sc['line']; V = (sc['five'].get('v') or sc['five'].get('end'))[1]; C = sc['abc']['C'][1]
+        S = (sc['five'].get('start') or sc['five'].get('i'))[1]; ln = abs(V - S)
+        line = lambda t: p0 + (p1 - p0) * (t - t0) / (t1 - t0)
+        for (t, o, h, l, c) in k:
+            if t <= r['t']:
+                continue
+            r['t'] = t; r['last_seen'] = t; y = line(t)
+            if (l < C) if long else (h > C):
+                r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Снят %s: цена ушла за конец C.' % ts(t)
+                break
+            if not r['broke']:
+                if (t // M1) % 5 == 4 and (c - y) * sg > 0:       # the last minute of a 5m candle: its close is the 5m close
+                    r['broke'] = t; sc['note'] += ' Пробитие с закреплением %s.' % ts(t)
+                    sc['title'] = '%s по наклонке: пробита, жду тест' % ('ЛОНГ' if long else 'ШОРТ')
+                continue
+            if (h > V) if long else (l < V):
+                r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Снят %s: цена ушла дальше конца пятёрки без теста наклонки.' % ts(t)
+                break
+            d = (l - y) if long else (y - h)                      # how far this minute stayed beyond the line (negative = touched it)
+            b = r.get('bar') or [0, 0]
+            r['bar'] = [t // (5 * M1), min(d, b[1]) if b[0] == t // (5 * M1) else d]
+            if not r.get('away'):
+                # a test needs something to test: first one whole 5m candle must stand beyond the line, clear of it
+                if (t // M1) % 5 == 4 and r['bar'][1] > 0 and t - r['broke'] >= 5 * M1:
+                    r['away'] = t
+                continue
+            if d <= 0:
+                e = round(y, 2)
+                if abs(e - C) < 0.0005 * e:
+                    r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Снят %s: тест пришёлся вплотную к стопу.' % ts(t)
+                    break
+                sc['plan'] = {'entry': e, 'stop': C, 'targets': [round(e + sg * ln * m, 2) for m in (1.0, 1.618, 2.618)], 'breakeven_at': V, 'entry_label': 'вход (тест наклонки)'}
+                sc['phase'] = 'in_trade'; sc['title'] = '%s по наклонке: вход %s на тесте, стоп %s' % ('ЛОНГ' if long else 'ШОРТ', num(e), num(C))
+                r['status'] = 'in_trade'; r['entry_time'] = chart.fmt_t(t, TZ)
+                r['sim'] = {'entry_t': t, 't': t, 'stop': float(C), 'be': False, 'next': 0, 'hits': [], 'closed': None,
+                            'v1': {'left': 1.0, 'R': 0.0}, 'v2': {'left': 1.0, 'R': 0.0}}
+                break
+    for r in recs:
+        if r['status'] == 'in_trade':
+            try:
+                simulate(r, now)
+            except Exception as ex:
+                print('simulate failed', r['key'], type(ex).__name__)
+            r['last_seen'] = r['sim']['t']
+            if r['sim']['closed']:
+                r['status'] = 'done'; r['fresh'] = True
+    os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
+    for r in recs:
+        dst = os.path.join(a.out, 'img', r['key'] + '.png'); old = os.path.join(a.prev, 'img', r['key'] + '.png')
+        if r['status'] in ('potential', 'in_trade') or r.pop('fresh', False) or not os.path.exists(old):
+            end = None
+            if r['status'] == 'done' and r['sim']['closed'] + 3 * 3600000 < now:
+                end = chart.fmt_t(r['sim']['closed'] + 3 * 3600000, TZ)
+            elif r['status'] == 'no_entry' and r['closed_at'] + 600000 < now:
+                end = chart.fmt_t(r['closed_at'], TZ)
+            t0, p0, t1, p1 = r['snap']['line']                       # the trendline, drawn as the gray extra path of the picture
+            te = min(max(r['last_seen'], t1) + 30 * M1, (r.get('sim') or {}).get('entry_t', 10 ** 15) + 30 * M1)
+            r['snap']['alt'] = [[chart.fmt_t(t0, TZ), p0], [chart.fmt_t(te, TZ), round(p0 + (p1 - p0) * (te - t0) / (t1 - t0), 2), 'нк']]
+            r['pic'] = draw(r, dst, end)
+        else:
+            shutil.copy(old, dst); r['pic'] = True
+    json.dump(recs, open(os.path.join(a.out, 'setups.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
+    return recs
+
+
 def merge(a, st, now):
     """Claude № 1 and the lab: brings the look's saved scenarios into the archive of setups and follows the taken ones."""
     os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
@@ -756,6 +864,8 @@ def main():
         recs, rej = c2_load(a, now)
     elif a.who == 'c3':
         recs = c3_load(a, now)
+    elif a.who == 'c4':
+        recs = c4_load(a, now)
     else:
         recs = merge(a, st, now)
 
@@ -808,6 +918,8 @@ def main():
         tabs += lab_tabs(a, d['lab'], recs, now)
     if a.who == 'c3':
         tabs.append(('rules', 'Условия', None, C3_RULES))
+    if a.who == 'c4':
+        tabs.append(('rules', 'Условия', None, C4_RULES))
     if a.who == 'c2':
         top, more = c2_tabs(a, recs, rej, now)
         tabs[4] = ('stats', 'Статистика', None, top + s)
