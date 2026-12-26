@@ -340,7 +340,15 @@ def plan_rows(rec, price=None):
 
 def block(rec, price=None, img='img/'):
     sc = rec['snap']; ttl = sc.get('title') or sc['id']
-    o = ['<article class="card %s">' % rec['dir'], '<h3><span class="tag">%s</span> %s</h3>' % (side(rec), esc(ttl))]
+    head = esc(ttl)
+    if rec['status'] == 'done' and rec.get('sim'):   # owner, 26 Dec 2026: a closed trade must say at once how it ended (the plan's
+        v = rec['sim']['v1']['R']                    # title has the word «стоп» in it, so every card looked like a stop)
+        hit = [h[0] for h in rec['sim']['hits']]; tg = [h.replace('цель ', '') for h in hit if h.startswith('цель')]
+        res = ('ПЛЮС %s' % rr(v)) if v > 0.005 else ('СТОП %s' % rr(v)) if v < -0.005 else 'БЕЗУБЫТОК 0 R'
+        how = ('взяты цели ' + ', '.join(tg) + ('' if len(tg) == 3 else ', остаток закрыт в безубытке' if 'безубыток' in hit else ', остаток закрыт по стопу')) if tg else ''
+        head = '<span style="color:var(--%s)">%s</span>%s <small style="font-weight:400;color:var(--mut)">· план: %s</small>' % (
+            'up' if v > 0.005 else 'dn' if v < -0.005 else 'mut', res, (' · ' + how) if how else '', esc(ttl))
+    o = ['<article class="card %s">' % rec['dir'], '<h3><span class="tag">%s</span> %s</h3>' % (side(rec), head)]
     if rec.get('pic'):                               # owner: the chart first, the numbers after it
         o.append('<a class="pic" href="%s%s.png?v=%d"><img loading="lazy" src="%s%s.png?v=%d" alt="%s"></a>' % (img, rec['key'], rec['last_seen'] // 60000, img, rec['key'], rec['last_seen'] // 60000, esc(ttl)))
     if rec.get('_c2txt'):
