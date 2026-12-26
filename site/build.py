@@ -947,7 +947,7 @@ def home(a):
            '.sum td{padding:0;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.sum td:first-child{text-align:left;white-space:normal}'
            '.sum a{display:block;padding:13px 10px;color:inherit;text-decoration:none}.sum tr:hover td{background:var(--bg)}.sum small{display:block;color:var(--mut);font-size:13px;font-weight:400}'
            '.sum td.pos b{color:var(--up)}.sum td.neg b{color:var(--dn)}.sum td b{font-size:17px}.sum td[colspan]{padding:13px 10px;color:var(--mut)}'
-           '@media(max-width:640px){.sum th:nth-child(n+5),.sum td:nth-child(n+5){display:none}.sum a{padding:12px 6px}.sum th{padding:8px 6px}.sum td b{font-size:16px}}')
+           '@media(max-width:640px){.sum th:nth-child(n+6),.sum td:nth-child(n+6){display:none}.sum a{padding:12px 4px}.sum th{padding:8px 4px;white-space:normal;font-size:11px;vertical-align:bottom}.sum td b{font-size:15px}.sum small{font-size:12px}}')
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — сводка</title><style>%s%s</style></head><body>' % (CSS, css),
             '<header>%s<h1>Монитор волн ETH · сводка стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('home'), ts(now)),
