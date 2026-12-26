@@ -679,7 +679,7 @@ C4_RULES = """<article class="card plain"><h3>Чем № 4 отличается 
 <tr><th>Вход</th><td>По цене, на которой наклонка была пробита. После пробития цена отходит от этого уровня, потом возвращается к нему (тест пробития) — в этот момент вход. Не на касании самой наклонки: линия к тому времени уже ушла дальше.</td></tr>
 <tr><th>Стоп</th><td>За концом волны C.</td></tr>
 <tr><th>Остальное как раньше</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
-<tr><th>Когда входа нет</th><td>Цена ушла за конец волны C (откат продолжился), или после пробития ушла дальше конца пятёрки, так и не вернувшись к уровню пробития.</td></tr></table>
+<tr><th>Когда входа нет</th><td>Цена ушла за конец волны C (откат продолжился), или после пробития ушла дальше конца пятёрки, так и не вернувшись к уровню пробития. Или стоп получился ближе 0,2% от цены входа — такие сделки не берём: в жизни такой стоп выбивает спредом, а в счёте он даёт дутые числа в R.</td></tr></table>
 <p class="note">Точки пятёрки, B и C ставит взгляд глазами; линию, пробитие и тест считает арифметика по минутным свечам, без комиссий. «Закрепление» = закрытие пятиминутной свечи за линией — это толкование, его можно поменять. У прошлых сетапов точка C взята такой, какой её записал взгляд, иногда уже после движения, — к этим результатам доверия меньше.</p></article>"""
 
 
@@ -692,7 +692,7 @@ def c4_load(a, now):
         recs = json.load(open(os.path.join(a.prev, 'setups.json'), encoding='utf-8'))
     except Exception:
         recs = []
-    recs = [r for r in recs if r.get('ver') == 2]             # records counted by the first entry rule (touch of the line) are recounted
+    recs = [r for r in recs if r.get('ver') == 3]             # records counted by the first entry rule (touch of the line) are recounted
     have = {r['key'] for r in recs}
     pt = lambda x: isinstance(x, list) and len(x) >= 2
     tk = lambda t: t.replace('-', '').replace(' ', '-').replace(':', '')[4:]
@@ -712,7 +712,7 @@ def c4_load(a, now):
                 'title': '%s по наклонке: жду пробитие с закреплением и тест' % ('ЛОНГ' if long else 'ШОРТ'),
                 'note': 'Наклонка через конец пятёрки %s и вершину B %s. Стоп за C %s.' % (num(V[1]), num(B[1]), num(C[1]))}
         recs.append({'key': key, 'src': r['key'], 'sid': snap['id'], 'dir': sc['dir'], 'status': 'potential', 'first_seen': tC, 'last_seen': tC,
-                     'phases': [], 't': tC, 'broke': None, 'ver': 2, 'snap': snap})
+                     'phases': [], 't': tC, 'broke': None, 'ver': 3, 'snap': snap})
     todo = [r for r in recs if r['status'] == 'potential']
     k = candles_1m(min(r['t'] for r in todo) + M1, now) if todo else []
     for r in todo:
@@ -744,8 +744,8 @@ def c4_load(a, now):
                 continue
             if d <= 0:
                 e = r['lvl']
-                if abs(e - C) < 0.0005 * e:
-                    r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Снят %s: уровень входа вплотную к стопу.' % ts(t)
+                if abs(e - C) < 0.002 * e:                        # owner, 26 Dec: no trades with a stop closer than 0.2% of the entry price
+                    r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Не взят %s: стоп ближе 0,2%% от цены входа (вход %s, стоп %s).' % (ts(t), num(e), num(C))
                     break
                 sc['plan'] = {'entry': e, 'stop': C, 'targets': [round(e + sg * ln * m, 2) for m in (1.0, 1.618, 2.618)], 'breakeven_at': V, 'entry_label': 'вход (тест пробития)'}
                 sc['phase'] = 'in_trade'; sc['title'] = '%s по наклонке: вход %s на тесте, стоп %s' % ('ЛОНГ' if long else 'ШОРТ', num(e), num(C))
