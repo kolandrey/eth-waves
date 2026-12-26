@@ -374,7 +374,7 @@ tick();setInterval(tick,30000);
 """
 
 
-WHO = {'claude': 'Claude', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+WHO = {'claude': 'Claude № 1', 'gpt': 'GPT', 'lab': 'Лаборатория'}
 SUB = {'claude': '', 'gpt': 'gpt/', 'lab': 'lab/'}
 SHOWN = ('claude', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
@@ -473,7 +473,7 @@ def lab_tabs(a, lab, recs, now):
 
     since = lambda lst, st: [r for r in lst if r['status'] == st and r.get('sim') and r['sim'].get('entry_t', 0) >= t0]
     s = '<p class="note">Две группы: основной монитор и лаборатория. Обе сами ищут сетапы на одном графике. Считаются сделки со входом после %s — с этого времени лаборатория ищет сама.</p><div class="big">' % esc(lab.get('search_started') or 'старта поиска (ещё не начался)')
-    for nm, lst in (('Монитор', main), ('Лаборатория', recs)):
+    for nm, lst in (('Claude № 1', main), ('Лаборатория', recs)):
         v = [R(r) for r in since(lst, 'done')]
         s += '<div><span>%s · вариант №1</span><b class="%s">%s</b><span>%d закрыто · плюс %d, ноль %d, минус %d · в работе %d</span></div>' % (
             nm, 'pos' if sum(v) > 0 else 'neg' if sum(v) < 0 else '', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v), len(since(lst, 'in_trade')))
@@ -483,7 +483,7 @@ def lab_tabs(a, lab, recs, now):
         for r in since(lst, 'done'):
             days.setdefault(ts(r['sim']['closed'], '%d.%m'), [[], []])[i].append(R(r))
     if days:
-        s += '<h2>По дням</h2><article class="card plain scroll"><table><tr><th>День</th><th>Монитор</th><th>Лаборатория</th></tr>' + ''.join(
+        s += '<h2>По дням</h2><article class="card plain scroll"><table><tr><th>День</th><th>Claude № 1</th><th>Лаборатория</th></tr>' + ''.join(
             '<tr><td>%s</td><td>%s · %d сделок</td><td>%s · %d сделок</td></tr>' % (dk, rr(sum(v[0])), len(v[0]), rr(sum(v[1])), len(v[1])) for dk, v in sorted(days.items(), reverse=True)) + '</table></article>'
     for nm, lst in (('Сделки лаборатории', recs), ('Сделки монитора за то же время', main)):
         rows = sorted(since(lst, 'done') + since(lst, 'in_trade'), key=lambda r: -r['sim']['entry_t'])
