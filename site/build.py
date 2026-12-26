@@ -984,7 +984,7 @@ def main():
         tabs += more
     vid = video.video_tab(a.who)      # owner, 26 Dec 2026: every strategy page (not the lab) has a video illustration of the strategy
     if vid:
-        tabs.append(('video', 'Видео', None, vid))
+        tabs.append(('about', 'Описание', None, vid))   # owner, 26 Dec: the tab is called «Описание»: the video and a short text under it
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
             '<header>%s<h1>Монитор волн ETH · %s</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p>%s</header>' % (

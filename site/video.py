@@ -127,6 +127,18 @@ if('IntersectionObserver' in window)new IntersectionObserver(function(e){if(e[0]
 """
 
 
+COMMON = 'Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки. Сделки, где до стопа меньше 0,3% от цены входа, не берём.'
+# owner, 26 Dec 2026: a short text description of the strategy under the video. Keep it short.
+DESC = {
+    'claude': 'Пятёрка волн, затем откат A-B-C до 0,618. Вход — на сломе последнего отскока внутри волны C. Стоп — за концом C.',
+    'c2': 'Как № 1, плюс два условия к откату: волна C размером от 0,6 до 1,618 волны A, а волны A и C сами состоят из пяти волн (5-3-5).',
+    'c3': 'Пятёрка волн — и сразу лимитный ордер на откате 0,618. Стоп — за началом пятёрки. Волны A-B-C и слом не ждём.',
+    'c4': 'Пятёрка, откат A-B-C, наклонка через конец пятёрки и вершину B. Ждём пробитие наклонки с закреплением, затем возврат к цене пробития — там вход. Стоп — за концом C.',
+    'c5': 'Как № 3, но берём только импульсы: волна 4 не заходит в зону волны 1.',
+    'c6': 'Как № 4, но без ожидания: вход сразу, как только цена пересекла наклонку. Стоп — за концом C.',
+}
+
+
 def video_tab(who):
     if who not in SPECS:
         return None
@@ -135,4 +147,5 @@ def video_tab(who):
             '<canvas id="vid" style="width:100%;max-width:920px;display:block;border-radius:10px;border:1px solid var(--line)"></canvas>'
             '<p id="vcap" style="min-height:4.4em;font-size:17px;line-height:1.4;margin:14px 0 10px;max-width:920px"></p>'
             '<p><button id="vre" style="' + b + '">⟲ Сначала</button> <button id="vpa" style="' + b + '">Пауза</button></p></article>'
+            '<article class="card plain"><h3>Кратко</h3><p class="lead" style="max-width:920px">' + DESC[who] + '</p><p class="note" style="max-width:920px">' + COMMON + '</p></article>'
             '<script>' + JS % json.dumps(SPECS[who], ensure_ascii=False) + '</script>')
