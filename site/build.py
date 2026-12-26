@@ -962,6 +962,38 @@ def home(a):
     print('home built: %d rows' % len(rows))
 
 
+def equity(done):
+    """Statistics tab (owner, 26 Dec 2026): how the deposit grows trade by trade, starting from 100 R; second on the tab,
+    right after the totals. Closed trades in the order they closed; one line per variant."""
+    tr = sorted(done, key=lambda r: r['sim']['closed']); n = len(tr)
+    ser = []
+    for v, nm, col in (('v1', 'Вариант №1', '#2962ff'), ('v2', 'Вариант №2', '#f59f00')):
+        y = [100.0]
+        for r in tr:
+            y.append(y[-1] + r['sim'][v]['R'])
+        ser.append((nm, col, y))
+    lo = min(min(y) for _, _, y in ser); hi = max(max(y) for _, _, y in ser)
+    pad = max(1.0, (hi - lo) * 0.12); lo -= pad; hi += pad
+    W, H, L, Rt, T, B = 640, 260, 44, 14, 12, 26
+    X = lambda i: L + (W - L - Rt) * i / max(n, 1); Y = lambda v: T + (H - T - B) * (hi - v) / (hi - lo)
+    f1 = lambda v: ('%.1f' % v).replace('.', ',')
+    step = next(q for q in (1, 2, 5, 10, 20, 50, 100, 200) if (hi - lo) / q <= 6)
+    g = ''
+    k = int(lo // step) + 1
+    while k * step < hi:
+        v = k * step; k += 1
+        g += '<line x1="%d" x2="%d" y1="%.1f" y2="%.1f" stroke="var(--line)"/><text x="%d" y="%.1f" text-anchor="end" font-size="11" fill="var(--mut)">%d</text>' % (L, W - Rt, Y(v), Y(v), L - 6, Y(v) + 4, v)
+    g += '<line x1="%d" x2="%d" y1="%.1f" y2="%.1f" stroke="var(--mut)" stroke-dasharray="5 4"/>' % (L, W - Rt, Y(100), Y(100))
+    for i in sorted({0, n} | set(range(0, n + 1, max(1, (n + 5) // 6)))):
+        g += '<text x="%.1f" y="%d" text-anchor="middle" font-size="11" fill="var(--mut)">%d</text>' % (X(i), H - 8, i)
+    for nm, col, y in ser[::-1]:
+        g += '<polyline fill="none" stroke="%s" stroke-width="2.4" stroke-linejoin="round" points="%s"/>' % (col, ' '.join('%.1f,%.1f' % (X(i), Y(v)) for i, v in enumerate(y)))
+        g += ''.join('<circle cx="%.1f" cy="%.1f" r="3" fill="%s"/>' % (X(i), Y(v), col) for i, v in enumerate(y)) if n <= 40 else ''
+    leg = ' · '.join('<span style="white-space:nowrap"><i style="display:inline-block;width:14px;height:3px;background:%s;vertical-align:middle;margin-right:6px"></i>%s: 100 R → <b>%s R</b></span>' % (col, nm, f1(y[-1])) for nm, col, y in ser)
+    return ('<h2>Прирост депозита</h2><article class="card plain"><svg viewBox="0 0 %d %d" style="width:100%%;max-width:920px;height:auto;display:block" role="img" aria-label="Прирост депозита по сделкам">%s</svg>'
+            '<p style="margin:10px 0 0">%s</p><p class="note">Старт — 100 R. По горизонтали — закрытые сделки по порядку, по вертикали — депозит в R после каждой. Пунктир — стартовые 100 R. Риск в каждой сделке — 1 R, без комиссий.</p></article>' % (W, H, g, leg))
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--prev', default='prev'); ap.add_argument('--out', default='out')
     ap.add_argument('--who', default='claude', choices=sorted(WHO)); ap.add_argument('--placeholder', action='store_true'); ap.add_argument('--state-file'); ap.add_argument('--base', default='out')
@@ -1015,7 +1047,7 @@ def main():
             R = [r['sim'][v]['R'] for r in done]
             s += '<div><span>%s</span><b class="%s">%s</b><span>%d сделок · в среднем %s · плюс %d, ноль %d, минус %d</span></div>' % (
                 nm, 'pos' if sum(R) > 0 else 'neg', rr(sum(R)), len(R), rr(sum(R) / len(R)), sum(x > 0.005 for x in R), sum(abs(x) <= 0.005 for x in R), sum(x < -0.005 for x in R))
-        s += '</div>'
+        s += '</div>' + equity(done)
         hits = [h[0] for r in done for h in r['sim']['hits']]
         s += '<h2>Что срабатывало</h2><article class="card plain"><table><tr><th>Событие</th><th>Сколько раз</th></tr>' + ''.join(
             '<tr><td>%s</td><td>%d</td></tr>' % (n, hits.count(n)) for n in ['цель ' + x for x in NAMES] + ['безубыток', 'стоп']) + '</table></article>'
