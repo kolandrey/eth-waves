@@ -236,7 +236,7 @@ def render(a):
             if T <= Y(t) <= H - B:
                 d.line([(x0, Y(t)), (W - R, Y(t))], fill=(8, 153, 129), width=2); tag(Y(t), '%.2f' % t, (8, 153, 129))
                 d.text((x0 + 6, Y(t) - 3), 'цель %s  (+%.1fR)' % (names[i] if i < len(names) else '', abs(t - e) / risk), font=font(15), fill=(8, 153, 129), anchor='lb')
-        d.text((x0 + 6, Y(e) - 3), 'вход (слом)', font=font(15), fill=(41, 98, 255), anchor='lb')
+        d.text((x0 + 6, Y(e) - 3), bx.get('entry_label') or 'вход (слом)', font=font(15), fill=(41, 98, 255), anchor='lb')
         d.text((x0 + 6, Y(s) + 3), 'стоп  (риск %.2f = %.2f%%)' % (risk, risk / e * 100), font=font(15), fill=(242, 54, 69), anchor='lt')
     # last price tag
     lastc = k[-1][4]
@@ -326,7 +326,7 @@ def scen(a):
     has_box = bool(plan.get('entry') and plan.get('stop') and sc.get('phase') in ('plan', 'in_trade', 'done'))
     if has_box:   # position: entry, stop, targets exactly as the look saved them
         t0 = sc.get('entry_time') or (abc['C'][0] if isinstance(abc.get('C'), list) else (f0[0] if f0 else None))
-        spec['box'] = {'t0': t0, 'entry': plan['entry'], 'stop': plan['stop'], 'targets': list(plan.get('targets') or []), 'fit_targets': 1}
+        spec['box'] = {'t0': t0, 'entry': plan['entry'], 'stop': plan['stop'], 'targets': list(plan.get('targets') or []), 'fit_targets': 1, 'entry_label': plan.get('entry_label')}
     for h in ([] if has_box else sc.get('marks_h', [])):
         spec['hlines'].append({'price': h[0], 'label': h[1], 'color': h[2] if len(h) > 2 else 'green', 'from': f0[0] if f0 else None, 'left': False})
     note = sc.get('pic_note')

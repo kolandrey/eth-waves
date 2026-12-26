@@ -245,7 +245,7 @@ def app_files(a):
     for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
         shutil.copy(os.path.join(src, f), os.path.join(a.out, f))
     name = 'Волны ETH — ' + WHO[a.who]
-    man = {'name': name, 'short_name': {'claude': 'Волны ETH', 'c2': 'Волны №2', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
+    man = {'name': name, 'short_name': {'claude': 'Волны ETH', 'c2': 'Волны №2', 'c3': 'Волны №3', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
            'display': 'standalone', 'background_color': '#111827', 'theme_color': '#111827',
            'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
                      {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
@@ -293,7 +293,7 @@ def plan_rows(rec, price=None):
         return []
     e, s = float(plan['entry']), float(plan['stop']); risk = abs(e - s); long = rec['dir'] == 'long'
     tg = targets_of(sc)
-    o = [('Вход (слом)', num(e) + ((' · ' + ts(chart.parse_t(rec['entry_time'], TZ))) if rec.get('entry_time') else ''), ''),
+    o = [('Вход (лимит)' if plan.get('entry_label') else 'Вход (слом)', num(e) + ((' · ' + ts(chart.parse_t(rec['entry_time'], TZ))) if rec.get('entry_time') else ''), ''),
          ('Стоп', '%s (риск %s = %s%%)' % (num(s), num(risk), num(risk / e * 100)), '')]
     for i, t in enumerate(tg):
         o.append(('Цель ' + NAMES[i], '%s (%s)' % (num(t), rr(abs(t - e) / risk)), ''))
@@ -376,9 +376,9 @@ tick();setInterval(tick,30000);
 """
 
 
-WHO = {'claude': 'Claude № 1', 'c2': 'Claude № 2', 'gpt': 'GPT', 'lab': 'Лаборатория'}
-SUB = {'claude': '', 'c2': 'c2/', 'gpt': 'gpt/', 'lab': 'lab/'}
-SHOWN = ('claude', 'c2', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
+WHO = {'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+SUB = {'claude': '', 'c2': 'c2/', 'c3': 'c3/', 'gpt': 'gpt/', 'lab': 'lab/'}
+SHOWN = ('claude', 'c2', 'c3', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
 
 def switch(who):
@@ -586,6 +586,108 @@ def c2_tabs(a, recs, rej, now):
     return s, [('rej', 'Отсеяно', len(rej), j), ('rules', 'Условия', None, C2_RULES)]
 
 
+C3_RULES = """<article class="card plain"><h3>Чем № 3 отличается от № 1</h3><p class="lead">Пятёрки находит тот же взгляд, что и в «Claude № 1». Но вход другой: не ждём A-B-C и слом, а сразу ставим лимитный ордер на откате 0,618 (владелец, 26.12.2026).</p>
+<table class="kv"><tr><th>Вход</th><td>Лимитный ордер на уровне 0,618 отката найденной пятёрки. Вход засчитан, когда минутная свеча коснулась уровня.</td></tr>
+<tr><th>Стоп</th><td>За началом пятёрки (за началом её первой волны).</td></tr>
+<tr><th>Остальное как в № 1</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки, отложенные от точки входа.</td></tr>
+<tr><th>Когда ордер снимается</th><td>Если цена до касания 0,618 ушла дальше конца пятёрки: пятёрка продолжилась, уровень уже другой.</td></tr>
+<tr><th>Когда входа нет</th><td>Если к моменту, когда взгляд заметил готовую пятёрку, цена уже прошла 0,618 — ордер поставить было нельзя, сетап помечен «пропущен».</td></tr></table>
+<p class="note">Ордер ставится в момент, когда взгляд впервые записал пятёрку как готовую, — не раньше. Всё остальное считает арифметика по минутным свечам, без комиссий. Цели отложены от точки входа, потому что конец отката в момент входа ещё неизвестен — это толкование, его можно поменять.</p></article>"""
+
+
+def c3_top(a, recs):
+    R = lambda r: r['sim']['v1']['R']
+    try:
+        main = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
+    except Exception:
+        main = []
+    dn = lambda lst: [r for r in lst if r['status'] == 'done' and r.get('sim')]
+    s = '<div class="big">'
+    for nm, lst in (('Claude № 1 · вход на сломе', dn(main)), ('Claude № 3 · лимит на 0,618', dn(recs))):
+        v = [R(r) for r in lst]
+        s += '<div><span>%s · вариант №1</span><b class="%s">%s</b><span>%d закрыто · плюс %d, ноль %d, минус %d</span></div>' % (
+            nm, 'pos' if sum(v) > 0 else 'neg' if sum(v) < 0 else '', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v))
+    return s + '</div><p class="note">Риск в № 3 другой, чем в № 1 (стоп дальше — за началом пятёрки), поэтому 1 R здесь и там — разные суммы в долларах на одну монету. Сравнивать можно только в R.</p>'
+
+
+def c3_load(a, now):
+    """Claude № 3 (owner, 26 Dec 2026): a limit order at 0.618 of every finished five the look saved, stop behind the five's
+    start, the rest as in Claude № 1. ARITHMETIC ONLY: the fives are the look's, chosen by eye; nothing is written back."""
+    main = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
+    try:
+        recs = json.load(open(os.path.join(a.prev, 'setups.json'), encoding='utf-8'))
+    except Exception:
+        recs = []
+    have = {r['key'] for r in recs}
+    pt = lambda x: isinstance(x, list) and len(x) >= 2
+    tk = lambda t: t.replace('-', '').replace(' ', '-').replace(':', '')[4:]
+    for r in sorted(main, key=lambda r: r['first_seen']):
+        sc = r.get('snap') or {}; five = sc.get('five') or {}
+        S = five.get('start') or five.get('i'); V = five.get('v') or five.get('end')
+        if not (pt(S) and pt(V)) or sc.get('dir') not in ('long', 'short'):
+            continue
+        key = '%s-%s-%s' % (sc['dir'], tk(S[0]), tk(V[0]))
+        if key in have:
+            continue
+        have.add(key)
+        long = sc['dir'] == 'long'; sg = 1 if long else -1
+        if (V[1] - S[1]) * sg <= 0:
+            continue
+        ln = abs(V[1] - S[1]); e = round(V[1] - sg * 0.618 * ln, 2)
+        place = max(r['first_seen'], chart.parse_t(V[0], TZ) + M1)
+        snap = {'id': sc.get('id', 'X'), 'dir': sc['dir'], 'phase': 'wait_618', 'five': five, 'fib': sc.get('fib'),
+                'title': '%s лимитом: 0,618 = %s, стоп %s' % ('ЛОНГ' if long else 'ШОРТ', num(e), num(S[1])),
+                'plan': {'entry': e, 'stop': S[1], 'targets': [round(e + sg * ln * m, 2) for m in (1.0, 1.618, 2.618)], 'breakeven_at': V[1], 'entry_label': 'вход (лимит 0,618)'},
+                'note': 'Пятёрка %s → %s. Ордер стоит с %s.' % (num(S[1]), num(V[1]), ts(place))}
+        recs.append({'key': key, 'src': r['key'], 'sid': snap['id'], 'dir': sc['dir'], 'status': 'potential', 'first_seen': place, 'last_seen': place,
+                     'phases': [], 't': place - M1, 'new': True, 'snap': snap})
+    todo = [r for r in recs if r['status'] == 'potential']
+    k = candles_1m(min(r['t'] for r in todo) + M1, now) if todo else []
+    for r in todo:
+        sc = r['snap']; e = sc['plan']['entry']; V = sc['plan']['breakeven_at']; long = r['dir'] == 'long'
+        for (t, o, h, l, c) in k:
+            if t <= r['t']:
+                continue
+            r['t'] = t; r['last_seen'] = t
+            if r.pop('new', False) and ((o <= e) if long else (o >= e)):
+                r.update(status='no_entry', closed_at=t, fresh=True)
+                sc['note'] += ' Пропущен: когда пятёрка была замечена, цена уже прошла 0,618.'
+                break
+            if (h > V) if long else (l < V):
+                r.update(status='no_entry', closed_at=t, fresh=True)
+                sc['note'] += ' Ордер снят %s: цена ушла дальше конца пятёрки, не дойдя до 0,618.' % ts(t)
+                break
+            if (l <= e) if long else (h >= e):
+                r['status'] = 'in_trade'; r['entry_time'] = chart.fmt_t(t, TZ); sc['phase'] = 'in_trade'
+                r['sim'] = {'entry_t': t, 't': t, 'stop': float(sc['plan']['stop']), 'be': False, 'next': 0, 'hits': [], 'closed': None,
+                            'v1': {'left': 1.0, 'R': 0.0}, 'v2': {'left': 1.0, 'R': 0.0}}
+                break
+        r.pop('new', None)
+    for r in recs:
+        if r['status'] == 'in_trade':
+            try:
+                simulate(r, now)
+            except Exception as ex:
+                print('simulate failed', r['key'], type(ex).__name__)
+            r['last_seen'] = r['sim']['t']
+            if r['sim']['closed']:
+                r['status'] = 'done'; r['fresh'] = True
+    os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
+    for r in recs:
+        dst = os.path.join(a.out, 'img', r['key'] + '.png'); old = os.path.join(a.prev, 'img', r['key'] + '.png')
+        if r['status'] in ('potential', 'in_trade') or r.pop('fresh', False) or not os.path.exists(old):
+            end = None
+            if r['status'] == 'done' and r['sim']['closed'] + 3 * 3600000 < now:
+                end = chart.fmt_t(r['sim']['closed'] + 3 * 3600000, TZ)
+            elif r['status'] == 'no_entry' and r['closed_at'] + 600000 < now:
+                end = chart.fmt_t(r['closed_at'], TZ)
+            r['pic'] = draw(r, dst, end)
+        else:
+            shutil.copy(old, dst); r['pic'] = True
+    json.dump(recs, open(os.path.join(a.out, 'setups.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
+    return recs
+
+
 def merge(a, st, now):
     """Claude № 1 and the lab: brings the look's saved scenarios into the archive of setups and follows the taken ones."""
     os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
@@ -667,6 +769,8 @@ def main():
     rej = []
     if a.who == 'c2':
         recs, rej = c2_load(a, now)
+    elif a.who == 'c3':
+        recs = c3_load(a, now)
     else:
         recs = merge(a, st, now)
 
@@ -717,6 +821,9 @@ def main():
             ('stats', 'Статистика', None, s)]
     if a.who == 'lab':
         tabs += lab_tabs(a, d['lab'], recs, now)
+    if a.who == 'c3':
+        tabs[4] = ('stats', 'Статистика', None, c3_top(a, recs) + s)
+        tabs.append(('rules', 'Условия', None, C3_RULES))
     if a.who == 'c2':
         top, more = c2_tabs(a, recs, rej, now)
         tabs[4] = ('stats', 'Статистика', None, top + s)

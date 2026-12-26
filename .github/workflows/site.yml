@@ -14,7 +14,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Previous build (the archive of setups lives there)
@@ -49,6 +49,17 @@ jobs:
           else
             rm -rf out_c2 out/c2
             if [ -f prev/c2/index.html ]; then cp -r prev/c2 out/c2; echo "Claude No 2 page: build failed, the previous one is kept"; fi
+          fi
+      - name: Build the Claude No 3 page (limit order at 0.618 of every finished five of Claude No 1; a failure here must not stop the other pages)
+        if: steps.build.outputs.skip != '1'
+        env:
+          WATCHER_URL: ${{ secrets.WATCHER_URL }}
+        run: |
+          if python site/build.py --base out --prev prev/c3 --out out_c3 --who c3; then
+            rm -rf out/c3 && mv out_c3 out/c3
+          else
+            rm -rf out_c3 out/c3
+            if [ -f prev/c3/index.html ]; then cp -r prev/c3 out/c3; echo "Claude No 3 page: build failed, the previous one is kept"; fi
           fi
       - name: Build the GPT page (its state is a file in its private repository; a failure here must not stop the Claude page)
         if: steps.build.outputs.skip != '1'
