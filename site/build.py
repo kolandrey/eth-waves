@@ -273,7 +273,7 @@ def app_files(a):
     for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
         shutil.copy(os.path.join(src, f), os.path.join(a.out, f))
     name = 'Волны ETH — ' + WHO[a.who]
-    man = {'name': name, 'short_name': {'home': 'Волны ETH', 'claude': 'Волны №1', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'c5': 'Волны №5', 'c6': 'Волны №6', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
+    man = {'name': name, 'short_name': {'home': 'Волны ETH', 'claude': 'Волны №1', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'c5': 'Волны №5', 'c6': 'Волны №6', 'c7': 'Волны №7', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
            'display': 'standalone', 'background_color': '#111827', 'theme_color': '#111827',
            'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
                      {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
@@ -404,13 +404,13 @@ tick();setInterval(tick,30000);
 """
 
 
-WHO = {'home': 'Сводка', 'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'c6': 'Claude № 6', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+WHO = {'home': 'Сводка', 'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'c6': 'Claude № 6', 'c7': 'Claude № 7', 'gpt': 'GPT', 'lab': 'Лаборатория'}
 # owner, 26 Dec 2026: the page header carries a short name of the strategy ("слом наклонки", "лимитка на 0,618"),
 # so that he remembers which page is which
 NAME = {'claude': 'Слом волны C', 'c2': 'Слом волны C + откат 5-3-5', 'c3': 'Лимитка на 0,618', 'c4': 'Пробитие наклонки и тест',
-        'c5': 'Лимитка на 0,618, только импульс', 'c6': 'Пробой наклонки'}
-SUB = {'home': '', 'claude': 'c1/', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'c6': 'c6/', 'gpt': 'gpt/', 'lab': 'lab/'}
-SHOWN = ('home', 'claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
+        'c5': 'Лимитка на 0,618, только импульс', 'c6': 'Пробой наклонки', 'c7': 'Тест волны 1'}
+SUB = {'home': '', 'claude': 'c1/', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'c6': 'c6/', 'c7': 'c7/', 'gpt': 'gpt/', 'lab': 'lab/'}
+SHOWN = ('home', 'claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
 
 def switch(who):
@@ -633,7 +633,16 @@ C5_RULES = """<article class="card plain"><h3>Чем № 5 отличается 
 <p class="note">Концы волн 1 и 4 взяты такими, какими их записал взгляд. Касание уровня волны 1 считается заходом в зону.</p></article>"""
 
 
-def c3_load(a, now, impulse=False):
+C7_RULES = """<article class="card plain"><h3>Чем № 7 отличается от № 3</h3><p class="lead">Пятёрки находит тот же взгляд, что и в «Claude № 1». Вход — лимитным ордером, как в «Claude № 3», но на другом уровне (владелец, 26.12.2026).</p>
+<table class="kv"><tr><th>Вход</th><td>Когда пятёрка закончилась и пошла коррекция — лимитный ордер на экстремуме волны 1 этой пятёрки (в пятёрке вверх это вершина волны 1). Вход засчитан, когда минутная свеча коснулась уровня.</td></tr>
+<tr><th>Стоп</th><td>За концом волны 2 этой пятёрки.</td></tr>
+<tr><th>Остальное как раньше</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
+<tr><th>Когда ордер снимается</th><td>Если цена до касания уровня ушла дальше конца пятёрки: пятёрка продолжилась.</td></tr>
+<tr><th>Когда входа нет</th><td>Если к моменту, когда взгляд заметил готовую пятёрку, цена уже прошла уровень — сетап помечен «пропущен». Или до стопа меньше 0,3% от цены входа (общее правило всех стратегий).</td></tr></table>
+<p class="note">Концы волн 1 и 2 взяты такими, какими их записал взгляд. Ордер ставится, когда взгляд впервые записал пятёрку как готовую. Остальное считает арифметика по минутным свечам, без комиссий. Цели от точки входа и безубыток за концом пятёрки — как в № 3, это толкование, его можно поменять.</p></article>"""
+
+
+def c3_load(a, now, impulse=False, w1=False):
     """Claude № 3 (owner, 26 Dec 2026): a limit order at 0.618 of every finished five the look saved, stop behind the five's
     start, the rest as in Claude № 1. ARITHMETIC ONLY: the fives are the look's, chosen by eye; nothing is written back."""
     main = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
@@ -660,29 +669,34 @@ def c3_load(a, now, impulse=False):
         have.add(key)
         if (V[1] - S[1]) * sg <= 0:
             continue
-        ln = abs(V[1] - S[1]); e = round(V[1] - sg * 0.618 * ln, 2)
+        ln = abs(V[1] - S[1]); e = round(V[1] - sg * 0.618 * ln, 2); stop = S[1]; lv = '0,618'
+        if w1:                                                # Claude № 7 (owner, 26 Dec 2026): limit at wave i's extreme, stop behind wave ii
+            w1p, w2p = five.get('i'), five.get('ii')
+            if not (five.get('start') and pt(w1p) and pt(w2p)) or (w1p[1] - w2p[1]) * sg <= 0 or (V[1] - w1p[1]) * sg <= 0:
+                continue
+            e = w1p[1]; stop = w2p[1]; lv = 'вершина волны 1' if long else 'низ волны 1'
         place = max(r['first_seen'], chart.parse_t(V[0], TZ) + M1)
         snap = {'id': sc.get('id', 'X'), 'dir': sc['dir'], 'phase': 'wait_618', 'five': five, 'fib': sc.get('fib'),
-                'title': '%s лимитом: 0,618 = %s, стоп %s' % ('ЛОНГ' if long else 'ШОРТ', num(e), num(S[1])),
-                'plan': {'entry': e, 'stop': S[1], 'targets': [round(e + sg * ln * m, 2) for m in (1.0, 1.618, 2.618)], 'breakeven_at': V[1], 'entry_label': 'вход (лимит 0,618)'},
+                'title': '%s лимитом: %s = %s, стоп %s' % ('ЛОНГ' if long else 'ШОРТ', lv, num(e), num(stop)), 'lv': lv,
+                'plan': {'entry': e, 'stop': stop, 'targets': [round(e + sg * ln * m, 2) for m in (1.0, 1.618, 2.618)], 'breakeven_at': V[1], 'entry_label': 'вход (лимит %s)' % ('на волне 1' if w1 else '0,618')},
                 'note': 'Пятёрка %s → %s. Ордер стоит с %s.' % (num(S[1]), num(V[1]), ts(place))}
         recs.append({'key': key, 'src': r['key'], 'sid': snap['id'], 'dir': sc['dir'], 'status': 'potential', 'first_seen': place, 'last_seen': place,
                      'phases': [], 't': place - M1, 'new': True, 'snap': snap})
     todo = [r for r in recs if r['status'] == 'potential']
     k = candles_1m(min(r['t'] for r in todo) + M1, now) if todo else []
     for r in todo:
-        sc = r['snap']; e = sc['plan']['entry']; V = sc['plan']['breakeven_at']; long = r['dir'] == 'long'
+        sc = r['snap']; e = sc['plan']['entry']; V = sc['plan']['breakeven_at']; long = r['dir'] == 'long'; lv = 'уровень входа' if w1 else '0,618'
         for (t, o, h, l, c) in k:
             if t <= r['t']:
                 continue
             r['t'] = t; r['last_seen'] = t
             if r.pop('new', False) and ((o <= e) if long else (o >= e)):
                 r.update(status='no_entry', closed_at=t, fresh=True)
-                sc['note'] += ' Пропущен: когда пятёрка была замечена, цена уже прошла 0,618.'
+                sc['note'] += ' Пропущен: когда пятёрка была замечена, цена уже прошла %s.' % lv
                 break
             if (h > V) if long else (l < V):
                 r.update(status='no_entry', closed_at=t, fresh=True)
-                sc['note'] += ' Ордер снят %s: цена ушла дальше конца пятёрки, не дойдя до 0,618.' % ts(t)
+                sc['note'] += ' Ордер снят %s: цена ушла дальше конца пятёрки, не дойдя до %s.' % (ts(t), 'уровня входа' if w1 else '0,618')
                 break
             if (l <= e) if long else (h >= e):
                 r['status'] = 'in_trade'; r['entry_time'] = chart.fmt_t(t, TZ); sc['phase'] = 'in_trade'
@@ -971,6 +985,8 @@ def main():
         recs = c3_load(a, now, impulse=True)
     elif a.who == 'c6':
         recs = c4_load(a, now, instant=True)
+    elif a.who == 'c7':
+        recs = c3_load(a, now, w1=True)
     else:
         recs = merge(a, st, now)
 
@@ -1031,6 +1047,8 @@ def main():
         tabs.append(('rules', 'Условия', None, C5_RULES + C3_RULES))
     if a.who == 'c6':
         tabs.append(('rules', 'Условия', None, C6_RULES))
+    if a.who == 'c7':
+        tabs.append(('rules', 'Условия', None, C7_RULES))
     if a.who == 'c2':
         top, more = c2_tabs(a, recs, rej, now)
         tabs[4] = ('stats', 'Статистика', None, top + s)
