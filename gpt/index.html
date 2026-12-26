@@ -1,0 +1,125 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#111827"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){})</script><title>Волны ETH — GPT</title><style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1c2330;--mut:#687385;--line:#e3e6ec;--acc:#2962ff;--up:#089981;--dn:#f23645}
+@media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#e8ebf1;--mut:#97a1b3;--line:#2b323f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 16px 0;max-width:1100px;margin:0 auto}h1{font-size:22px;margin:0 0 4px}.stamp{color:var(--mut);font-size:14px;margin:0 0 12px}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+nav div{max-width:1100px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 12px}
+nav button{font:inherit;font-weight:600;white-space:nowrap;border:0;background:none;color:var(--mut);padding:8px 12px;border-radius:8px;cursor:pointer}
+nav button.on{background:var(--acc);color:#fff}nav button b{font-weight:600;opacity:.75}
+main{max-width:1100px;margin:0 auto;padding:16px}section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--up);border-radius:12px;padding:16px;margin:0 0 18px}
+.card.short{border-left-color:var(--dn)}.card.plain{border-left-color:var(--line)}
+h2{font-size:18px;margin:22px 0 10px}h3{font-size:18px;margin:0 0 8px}.tag{font-size:12px;letter-spacing:.04em;padding:2px 8px;border-radius:6px;background:var(--up);color:#fff;vertical-align:middle}
+.short .tag{background:var(--dn)}.lead{margin:0 0 8px}.note{margin:0 0 12px;padding:8px 12px;border-left:3px solid var(--line);color:var(--mut)}
+table{border-collapse:collapse;width:100%;margin:0 0 12px;font-size:15px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.kv th{font-weight:500;color:var(--mut);width:40%}td.pos,.pos{color:var(--up);font-weight:700}td.neg,.neg{color:var(--dn);font-weight:700}
+img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+.meta,footer{color:var(--mut);font-size:13px}.meta{margin:10px 0 0}footer{max-width:1100px;margin:0 auto;padding:0 16px 30px}
+ul{padding-left:20px;margin:0}li{margin:0 0 6px}.big{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.big div{flex:1 1 200px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}.big span{display:block;color:var(--mut);font-size:13px}.big b{font-size:24px}
+.hl{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 12px}.hl summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hl summary::-webkit-details-marker{display:none}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--up);flex:none;box-shadow:0 0 0 4px rgba(8,153,129,.18)}.hl.s1>summary .dot,.dot.s1{background:#f5a623;box-shadow:0 0 0 4px rgba(245,166,35,.2)}.hl.s2>summary .dot,.dot.s2{background:var(--dn);box-shadow:0 0 0 4px rgba(242,54,69,.2)}
+.hl small{font-weight:400;color:var(--mut)}.hl table{margin:0;font-size:14px}.hl td{padding:6px 14px}.hl td:first-child{white-space:nowrap}.hl .dot{display:inline-block;width:9px;height:9px;box-shadow:none;margin-right:8px}
+.who{display:flex;gap:6px;margin:0 0 12px}.who a{font-weight:700;text-decoration:none;color:var(--mut);padding:7px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card)}.who a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pic{display:block;margin:0 0 14px}.empty{color:var(--mut);padding:20px 0}.scroll{overflow-x:auto}
+</style></head><body>
+<header><p class="who"><a href="../">Сводка</a><a href="../c1/">Claude № 1</a><a href="../c2/">Claude № 2</a><a href="../c3/">Claude № 3</a><a href="../c4/">Claude № 4</a><a href="../c5/">Claude № 5</a><a href="../c6/">Claude № 6</a><a href="../c7/">Claude № 7</a><a href="../lab/">Лаборатория</a></p><h1>Монитор волн ETH · GPT</h1><p class="stamp">Обновлено 26.12 22:48 (UTC+1) · цена ETH 1572,93 · последний взгляд: 21.12 23:07</p><details id="hl" class="hl s1" data-t="1798321698985" data-s="1"><summary><span class="dot"></span><span id="hlt">Есть замечание</span><small id="hla"></small></summary><table><tr><td><span class="dot s1"></span>Монитор GPT</td><td>остановлено владельцем 22.12 — данные ниже не обновляются</td></tr><tr><td><span class="dot s1"></span>Взгляд на график</td><td>остановлено владельцем 22.12</td></tr><tr><td><span class="dot s1"></span>Сторож уровней</td><td>остановлено владельцем 22.12</td></tr><tr><td><span class="dot s1"></span>Сигнал в Telegram</td><td>остановлено владельцем 22.12</td></tr><tr><td><span id="sited" class="dot"></span>Сайт</td><td id="site"></td></tr></table></details></header>
+<nav><div><button data-t="work">В работе <b>0</b></button><button data-t="pot">Потенциальные <b>2</b></button><button data-t="noe">Без входа <b>11</b></button><button data-t="done">Отработали <b>0</b></button><button data-t="stats">Статистика</button></div></nav><main>
+<section id="work"><p class="empty">Сейчас сетапов в работе нет.</p><h2>Последние записи монитора</h2><article class="card plain"><ul><li>21.12 23:07 56 мин пробел. 15m/5m/1m без разрывов. L17 расширил iii=1479,20, iv=1471,81, v=1483,22; ждёт 0,618=1467,64.</li><li>21.12 22:11 60 мин пробел. 15m/5m/1m без разрывов. S5 B=1458,01; L17 1458,01→1478,95 подтверждён, ждёт 0,618=1466,01; плана нет.</li><li>21.12 21:10 122 мин пробел. 15m/5m/1m/1h без разрывов. S16 1483,38→1472,60 и ABC подтверждены. ЗАПОЗДАЛО: пробой iv=1478,12 в 20:53 и ретест в 20:54; плана нет.</li><li>21.12 19:07 60 мин пробел. ЗАПОЗДАЛО: S12 пробил iv в 18:27 и вернулся выше в 18:28; доставка не подтверждена, плана нет.</li><li>21.12 18:09 56 мин пробел. S12 достиг 0,618; ABC и C i–v подтверждены, план до пробоя iv=1476,93. L15 без входа.</li></ul></article><h2>Уровни под наблюдением</h2><article class="card plain">выше 1542,84 · выше 1526,04 · выше 1483,22 · ниже 1467,64 · ниже 1458,01</article></section>
+<section id="pot"><article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ: B обновлена, ждём C</h3>
+<a class="pic" href="img/short-1221-0058.png?v=29972028"><img loading="lazy" src="img/short-1221-0058.png?v=29972028" alt="ШОРТ: B обновлена, ждём C"></a>
+<p class="lead">Фаза: <b>цена у 0,618, читаю A-B-C</b></p>
+<p class="note">B обновлена до 1458,01. Рост от B одновременно образовал L17; C S5 ещё не подтверждена.</p>
+<p class="meta">сетап short-1221-0058 · замечен 21.12 04:16 · обновлён 26.12 22:48</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ потенциальный: пятёрка вверх, ждём 0,618</h3>
+<a class="pic" href="img/long-1221-2128.png?v=29972028"><img loading="lazy" src="img/long-1221-2128.png?v=29972028" alt="ЛОНГ потенциальный: пятёрка вверх, ждём 0,618"></a>
+<p class="lead">Фаза: <b>пятёрка есть, жду откат к 0,618</b></p>
+<p class="note">На 1m все i–v имеют трёхсвечные свинги. Прежний v=1478,95 стал частью iii; новая iv=1471,81 и v=1483,22. На 5m это рост внутри коррекции S5.</p>
+<p class="meta">сетап long-1221-2128 · замечен 21.12 22:16 · обновлён 26.12 22:48</p></article></section>
+<section id="noe"><article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ ЗАПОЗДАЛО: пробой и ретест уже прошли</h3>
+<a class="pic" href="img/short-1221-1926.png?v=29964780"><img loading="lazy" src="img/short-1221-1926.png?v=29964780" alt="ШОРТ ЗАПОЗДАЛО: пробой и ретест уже прошли"></a>
+<p class="lead">Снят без входа 21.12 22:16</p>
+<p class="note">ЗАПОЗДАЛО: iv=1478,12 пробит вниз в 20:53, затем цена вернулась выше уровня в 20:54. План не активен; доставка сигнала не подтверждена.</p>
+<p class="meta">сетап short-1221-1926 · замечен 21.12 21:23 · обновлён 21.12 22:00</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ ЗАПОЗДАЛО: пробой и возврат уже прошли</h3>
+<a class="pic" href="img/short-1221-1502.png?v=29964728"><img loading="lazy" src="img/short-1221-1502.png?v=29964728" alt="ШОРТ ЗАПОЗДАЛО: пробой и возврат уже прошли"></a>
+<p class="lead">Снят без входа 21.12 21:23</p>
+<p class="note">ЗАПОЗДАЛО: iv=1476,93 пробит в 18:27, возврат выше уровня в 18:28. План снят; доставка сигнала не подтверждена.</p>
+<p class="meta">сетап short-1221-1502 · замечен 21.12 16:16 · обновлён 21.12 21:08</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ без входа: C без допустимых подволн</h3>
+<a class="pic" href="img/long-1221-1630.png?v=29964603"><img loading="lazy" src="img/long-1221-1630.png?v=29964603" alt="ЛОНГ без входа: C без допустимых подволн"></a>
+<p class="lead">Снят без входа 21.12 19:18</p>
+<p class="note">Без входа: C 1482,56→1477,21 не имеет допустимых i–v; рост выше 1483,33 произошёл без плана.</p>
+<p class="meta">сетап long-1221-1630 · замечен 21.12 17:16 · обновлён 21.12 19:03</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ: малая пятёрка вверх ждёт 0,618</h3>
+<a class="pic" href="img/long-1221-1544.png?v=29964481"><img loading="lazy" src="img/long-1221-1544.png?v=29964481" alt="ЛОНГ: малая пятёрка вверх ждёт 0,618"></a>
+<p class="lead">Снят без входа 21.12 17:16</p>
+<p class="note">Пятёрка 1469,95→1483,90 подтверждена на 1m; откат к 0,618 ещё не сформирован.</p>
+<p class="meta">сетап long-1221-1544 · замечен 21.12 16:16 · обновлён 21.12 17:01</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ: новая пятёрка у 0,618, C без i–v</h3>
+<a class="pic" href="img/short-1221-1225.png?v=29964420"><img loading="lazy" src="img/short-1221-1225.png?v=29964420" alt="ШОРТ: новая пятёрка у 0,618, C без i–v"></a>
+<p class="lead">Снят без входа 21.12 16:16</p>
+<p class="note">Пятёрка пересчитана до v=1480,00. ABC: 1485,19–1480,35–1495,60; C резкая, без валидной внутренней i–v, план отсутствует.</p>
+<p class="meta">сетап short-1221-1225 · замечен 21.12 14:23 · обновлён 21.12 16:00</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ: новая пятёрка вниз, ждём 0,618</h3>
+<a class="pic" href="img/short-1221-0734.png?v=29964187"><img loading="lazy" src="img/short-1221-0734.png?v=29964187" alt="ШОРТ: новая пятёрка вниз, ждём 0,618"></a>
+<p class="lead">Снят без входа 21.12 12:23</p>
+<p class="note">1m/5m: все i-v подтверждены; отскок пока до 1499,45, ниже 0,382=1502,53. До 0,618 коррекцию не оцениваем.</p>
+<p class="meta">сетап short-1221-0734 · замечен 21.12 10:18 · обновлён 21.12 12:07</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ: пятёрка вверх завершена, ждём 0,618</h3>
+<a class="pic" href="img/long-1221-0356.png?v=29964068"><img loading="lazy" src="img/long-1221-0356.png?v=29964068" alt="ЛОНГ: пятёрка вверх завершена, ждём 0,618"></a>
+<p class="lead">Снят без входа 21.12 10:18</p>
+<p class="note">Все точки — 3-свечные свинги; v=1526.04 выше iii. До 0,618 не судим коррекцию.</p>
+<p class="meta">сетап long-1221-0356 · замечен 21.12 08:28 · обновлён 21.12 10:08</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ: пятёрка вверх, ожидание 0,618</h3>
+<a class="pic" href="img/long-1220-2347.png?v=29963574"><img loading="lazy" src="img/long-1220-2347.png?v=29963574" alt="ЛОНГ: пятёрка вверх, ожидание 0,618"></a>
+<p class="lead">Снят без входа 21.12 02:07</p>
+<p class="note">Тени и пяти точкам обеспечены трёхсвечные свинги. До 0,618 коррекции нет; A-B-C и плана нет.</p>
+<p class="meta">сетап long-1220-2347 · замечен 21.12 01:17 · обновлён 21.12 01:54</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ: пятёрка вниз, коррекция у 0,618</h3>
+<a class="pic" href="img/short-1220-2306.png?v=29963528"><img loading="lazy" src="img/short-1220-2306.png?v=29963528" alt="ШОРТ: пятёрка вниз, коррекция у 0,618"></a>
+<p class="lead">Снят без входа 21.12 01:17</p>
+<p class="note">A=1525.50 и B=1521.25 имеют ≥3 свечей. C: возможны i=1525.92, ii=1524.10, iii=1533.33; iv не подтверждена, v нет.</p>
+<p class="meta">сетап short-1220-2306 · замечен 21.12 00:08 · обновлён 21.12 01:08</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ: пятёрка вниз, жду отскок к 0,618</h3>
+<a class="pic" href="img/short-1220-2110.png?v=29963452"><img loading="lazy" src="img/short-1220-2110.png?v=29963452" alt="ШОРТ: пятёрка вниз, жду отскок к 0,618"></a>
+<p class="lead">Снят без входа 21.12 00:08</p>
+<p class="note">1m-пятёрка проверена на 5m/15m. Отскок до 1541.29 пока ниже 0,618=1546.79; плана нет.</p>
+<p class="meta">сетап short-1220-2110 · замечен 20.12 23:23 · обновлён 20.12 23:52</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ: малая пятёрка вверх, жду откат к 0,618</h3>
+<a class="pic" href="img/long-1220-2237.png?v=29963452"><img loading="lazy" src="img/long-1220-2237.png?v=29963452" alt="ЛОНГ: малая пятёрка вверх, жду откат к 0,618"></a>
+<p class="lead">Снят без входа 21.12 00:08</p>
+<p class="note">Малая 1m-пятёрка подтверждена трёхсвечными свингами и видна на 5m; 0,618 ещё не достигнут.</p>
+<p class="meta">сетап long-1220-2237 · замечен 20.12 23:23 · обновлён 20.12 23:52</p></article></section>
+<section id="done"><p class="empty">Закрытых сделок пока нет.</p></section>
+<section id="stats"><p class="empty">Закрытых сделок пока нет — итог в R появится после первой.</p><h2>В работе (ещё не закрыты)</h2><article class="card plain scroll">Нет.</article><h2>Счётчик сетапов</h2><article class="card plain"><table><tr><td>в работе</td><td>0</td></tr><tr><td>потенциальных</td><td>2</td></tr><tr><td>снято без входа</td><td>11</td></tr><tr><td>отработало</td><td>0</td></tr><tr><td>из них не взято: до стопа меньше 0,3% от цены входа</td><td>0</td></tr></table><p class="note">Правило всех стратегий (владелец, 26.12.2026): сделки, где ход цены до стопа меньше 0,3% от цены входа, не берутся и в итог не входят.</p><p class="meta">Архив ведётся с 20.12.2026 (у лаборатории — с 24.12.2026).</p></article></section>
+</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer>
+<script>
+var bs=document.querySelectorAll('nav button'),ss=document.querySelectorAll('main section');
+function go(id){var ok=false;ss.forEach(function(s){var on=s.id==id;s.classList.toggle('on',on);ok=ok||on});
+ if(!ok){id='work';ss[0].classList.add('on')}bs.forEach(function(b){b.classList.toggle('on',b.dataset.t==id)});}
+bs.forEach(function(b){b.onclick=function(){history.replaceState(null,'','#'+b.dataset.t);go(b.dataset.t);window.scrollTo(0,0)}});
+go((location.hash||'#work').slice(1));
+var hl=document.getElementById('hl'),built=+hl.dataset.t,base=+hl.dataset.s;
+function tick(){var m=Math.floor((Date.now()-built)/60000),lvl=base,site=document.getElementById('site'),sd=document.getElementById('sited');
+ var t=m<1?'только что':m<60?m+' мин назад':Math.floor(m/60)+' ч '+(m%60)+' мин назад',sl=m<=50?0:m<=120?1:2;
+ site.textContent=(sl==2?'не обновляется: ':sl==1?'обновление задерживается: ':'обновляется примерно каждые 15 минут · ')+'последнее обновление '+t;sd.className='dot s'+sl;if(sl>lvl)lvl=sl;
+ hl.className='hl s'+lvl;document.getElementById('hlt').textContent=lvl==0?'Все системы работают':lvl==1?'Есть замечание':'Есть сбой';
+ document.getElementById('hla').textContent='обновлено '+t+(sl==2?' — данные на странице старые':'');}
+tick();setInterval(tick,30000);
+</script></body></html>
