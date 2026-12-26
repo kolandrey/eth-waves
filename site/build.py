@@ -499,6 +499,12 @@ def lab_tabs(a, lab, recs, now):
 C2_LO, C2_HI = 0.6, 1.618     # owner, 26 Dec 2026: wave C from 0.6 to 1.618 of wave A
 
 
+try:
+    C2_HIND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'c2_hind.json'), encoding='utf-8'))
+except Exception:
+    C2_HIND = {}
+
+
 def c2_measure(rec):
     """Claude № 2 = the same setups as Claude № 1 plus two conditions of the owner (26 Dec 2026):
     1) C is 0.6..1.618 of A — arithmetic on the points the look chose by eye;
@@ -508,7 +514,10 @@ def c2_measure(rec):
     sc = rec['snap']; abc = sc.get('abc') or {}; five = sc['five']
     pt = lambda x: isinstance(x, list) and len(x) >= 2
     A, B, C = abc.get('A'), abc.get('B'), abc.get('C'); v = five.get('v') or five.get('end')
-    m = {'ratio': None, 'c1': None, 'c2': None, 'a5': abc.get('a5'), 'c5': abc.get('c5')}
+    m = {'ratio': None, 'c1': None, 'c2': None, 'a5': abc.get('a5'), 'c5': abc.get('c5'), 'hind': False, 'why': ''}
+    h = C2_HIND.get(rec['key'])
+    if h and not isinstance(m['a5'], bool):     # setups older than the rule: judged by eye afterwards (26 Dec 2026), the outcome was already known
+        m.update(a5=h['a5'], c5=h['c5'], hind=True, why=h.get('note') or '')
     if pt(A) and pt(B) and pt(C) and pt(v) and abs(A[1] - v[1]) > 0:
         m['ratio'] = abs(C[1] - B[1]) / abs(A[1] - v[1]); m['c1'] = C2_LO <= m['ratio'] <= C2_HI
     if isinstance(m['a5'], bool) and isinstance(m['c5'], bool):
@@ -527,7 +536,7 @@ def c2_text(rec, m):
         o.append('A: %s, C: %s — %s' % (yn(m['a5']), yn(m['c5']), 'это 5-3-5, подходит' if m['c2'] else 'не 5-3-5, не подходит'))
     elif m['ratio'] is not None:
         o.append('состав волн A и C (5-3-5) не проверен')
-    return 'Условия № 2: ' + ' · '.join(o)
+    return 'Условия № 2: ' + ' · '.join(o) + (' (%s)' % m['why'] if m['why'] else '') + (' · оценка задним числом' if m['hind'] else '')
 
 
 def c2_load(a, now):
@@ -551,7 +560,7 @@ C2_RULES = """<article class="card plain"><h3>Чем № 2 отличается 
 <table class="kv"><tr><th>Условие 1</th><td>Волны A и C примерно одного размера: C от 0,6 до 1,618 длины A. Иначе это не A-B-C, сетап пропускаем.</td></tr>
 <tr><th>Условие 2</th><td>Откат — чёткое 5-3-5: волна A состоит из пяти волн и волна C состоит из пяти волн. Пять волн можно читать на более мелком таймфрейме (вплоть до минутного), но они должны там быть — тогда слом пятой волны в C и есть вход. Если пять волн в A или в C не читаются чётко, сетап пропускаем.</td></tr>
 <tr><th>Что не меняется</th><td>Вход, стоп, безубыток и цели — как в № 1.</td></tr></table>
-<p class="note">Размер волн считает арифметика по точкам, которые взгляд поставил глазами. Состав волн A и C взгляд оценивает глазами и записывает в сетап. У сетапов до 26.12 состав волн не записан: они стоят во вкладке «Отсеяно» с пометкой «не проверен» и в итог № 2 не входят. Первый вариант условия 2 («резкий слом») снят владельцем 26.12: на прошлых сделках он оставлял одни стопы.</p></article>"""
+<p class="note">Размер волн считает арифметика по точкам, которые взгляд поставил глазами. Состав волн A и C взгляд оценивает глазами и записывает в сетап. У 19 входов до вечера 26.12 состав волн оценён глазами задним числом, когда исход уже был известен, — такие помечены «оценка задним числом», доверия к ним меньше. Первый вариант условия 2 («резкий слом») снят владельцем 26.12: на прошлых сделках он оставлял одни стопы.</p></article>"""
 
 
 def c2_tabs(a, recs, rej, now):
@@ -568,7 +577,7 @@ def c2_tabs(a, recs, rej, now):
         v = [R(r) for r in lst]
         s += '<div><span>%s · вариант №1</span><b class="%s">%s</b><span>%d закрыто · плюс %d, ноль %d, минус %d</span></div>' % (
             nm, 'pos' if sum(v) > 0 else 'neg' if sum(v) < 0 else '', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v))
-    s += '</div><p class="note">У сделок до 26.12.2026 условие 1 посчитано задним числом, а условие 2 (5-3-5) не проверялось — в итог № 2 они не входят.</p>'
+    s += '</div><p class="note">Входы до вечера 26.12.2026 разложены задним числом: исход уже был известен, поэтому это проверка условий на прошлом, а не доказательство.</p>'
     rows = sorted(rej, key=lambda r: -r['sim']['entry_t'])
     j = '<p class="note">Входы «Claude № 1», которые «Claude № 2» пропускает, и чем они закончились.</p><article class="card plain scroll">' + (
         '<table><tr><th>Сетап</th><th>Вход</th><th>Почему пропуск</th><th>Итог в № 1</th></tr>' + ''.join(
