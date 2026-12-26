@@ -397,6 +397,10 @@ tick();setInterval(tick,30000);
 
 
 WHO = {'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'c6': 'Claude № 6', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+# owner, 26 Dec 2026: the page header carries a short name of the strategy ("слом наклонки", "лимитка на 0,618"),
+# so that he remembers which page is which
+NAME = {'claude': 'Слом волны C', 'c2': 'Слом волны C + откат 5-3-5', 'c3': 'Лимитка на 0,618', 'c4': 'Пробитие наклонки и тест',
+        'c5': 'Лимитка на 0,618, только импульс', 'c6': 'Пробой наклонки'}
 SUB = {'claude': '', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'c6': 'c6/', 'gpt': 'gpt/', 'lab': 'lab/'}
 SHOWN = ('claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
@@ -987,8 +991,8 @@ def main():
         tabs.append(('about', 'Описание', None, vid))   # owner, 26 Dec: the tab is called «Описание»: the video and a short text under it
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
-            '<header>%s<h1>Монитор волн ETH · %s</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p>%s</header>' % (
-                switch(a.who), WHO[a.who], ts(now), num(price) if price else '—', esc(look_t(st.get('updated'))), hbox),
+            '<header>%s<h1>%s</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p>%s</header>' % (
+                switch(a.who), ('%s · %s' % (WHO[a.who], NAME[a.who])) if a.who in NAME else 'Монитор волн ETH · ' + WHO[a.who], ts(now), num(price) if price else '—', esc(look_t(st.get('updated'))), hbox),
             '<nav><div>' + ''.join('<button data-t="%s">%s%s</button>' % (i, t, '' if n is None else ' <b>%d</b>' % n) for i, t, n, _ in tabs) + '</div></nav><main>']
     page += ['<section id="%s">%s</section>' % (i, body) for i, _, _, body in tabs]
     page += ['</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer>',
