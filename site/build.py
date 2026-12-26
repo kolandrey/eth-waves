@@ -26,6 +26,8 @@ if _m:
     os.environ['WATCHER_URL'] = _m.group(0)      # tolerate quotes, spaces or a whole pasted line around the address
 sys.path.insert(0, os.path.dirname(HERE))
 import chart, mon  # noqa: E402
+sys.path.insert(0, HERE)
+import video  # noqa: E402
 
 TZ = 1
 M1 = 60000
@@ -263,7 +265,7 @@ def app_files(a):
     for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
         shutil.copy(os.path.join(src, f), os.path.join(a.out, f))
     name = 'Волны ETH — ' + WHO[a.who]
-    man = {'name': name, 'short_name': {'claude': 'Волны ETH', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
+    man = {'name': name, 'short_name': {'claude': 'Волны ETH', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'c5': 'Волны №5', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
            'display': 'standalone', 'background_color': '#111827', 'theme_color': '#111827',
            'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
                      {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
@@ -394,9 +396,9 @@ tick();setInterval(tick,30000);
 """
 
 
-WHO = {'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'gpt': 'GPT', 'lab': 'Лаборатория'}
-SUB = {'claude': '', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'gpt': 'gpt/', 'lab': 'lab/'}
-SHOWN = ('claude', 'c2', 'c3', 'c4', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
+WHO = {'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+SUB = {'claude': '', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'gpt': 'gpt/', 'lab': 'lab/'}
+SHOWN = ('claude', 'c2', 'c3', 'c4', 'c5', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
 
 def switch(who):
@@ -613,7 +615,13 @@ C3_RULES = """<article class="card plain"><h3>Чем № 3 отличается 
 <p class="note">Ордер ставится в момент, когда взгляд впервые записал пятёрку как готовую, — не раньше. Всё остальное считает арифметика по минутным свечам, без комиссий. Цели отложены от точки входа, потому что конец отката в момент входа ещё неизвестен — это толкование, его можно поменять.</p></article>"""
 
 
-def c3_load(a, now):
+C5_RULES = """<article class="card plain"><h3>Чем № 5 отличается от № 3</h3><p class="lead">Всё как в «Claude № 3» (лимитный ордер на 0,618 пятёрки, стоп за её началом), но берём только пятёрки-импульсы (владелец, 26.12.2026).</p>
+<table class="kv"><tr><th>Импульс</th><td>Волна 4 не заходит в зону волны 1: в пятёрке вверх низ волны 4 выше верха волны 1, в пятёрке вниз — наоборот.</td></tr>
+<tr><th>Остальные пятёрки</th><td>Где волна 4 перекрывает волну 1 — не берём, на этой странице их нет.</td></tr></table>
+<p class="note">Концы волн 1 и 4 взяты такими, какими их записал взгляд. Касание уровня волны 1 считается заходом в зону.</p></article>"""
+
+
+def c3_load(a, now, impulse=False):
     """Claude № 3 (owner, 26 Dec 2026): a limit order at 0.618 of every finished five the look saved, stop behind the five's
     start, the rest as in Claude № 1. ARITHMETIC ONLY: the fives are the look's, chosen by eye; nothing is written back."""
     main = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
@@ -632,8 +640,12 @@ def c3_load(a, now):
         key = '%s-%s-%s' % (sc['dir'], tk(S[0]), tk(V[0]))
         if key in have:
             continue
-        have.add(key)
         long = sc['dir'] == 'long'; sg = 1 if long else -1
+        if impulse:                                           # Claude № 5 (owner, 26 Dec 2026): wave iv must stay out of wave i's zone
+            w1, w4 = five.get('i'), five.get('iv')
+            if not (five.get('start') and pt(w1) and pt(w4)) or (w4[1] - w1[1]) * sg <= 0:
+                continue
+        have.add(key)
         if (V[1] - S[1]) * sg <= 0:
             continue
         ln = abs(V[1] - S[1]); e = round(V[1] - sg * 0.618 * ln, 2)
@@ -763,7 +775,7 @@ def c4_load(a, now):
             if d <= 0:
                 e = r['lvl']
                 if abs(e - C) < MIN_RISK * e:                     # owner, 26 Dec: no trades with a stop closer than 0.3% of the entry price
-                    r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Не взят %s: до стопа меньше 0,3%% от цены входа (вход %s, стоп %s).' % (ts(t), num(e), num(C))
+                    r.update(status='no_entry', closed_at=t, fresh=True, tight=True); sc['note'] += ' Не взят %s: до стопа меньше 0,3%% от цены входа (вход %s, стоп %s).' % (ts(t), num(e), num(C))
                     break
                 sc['plan'] = {'entry': e, 'stop': C, 'targets': [round(e + sg * ln * m, 2) for m in (1.0, 1.618, 2.618)], 'breakeven_at': V, 'entry_label': 'вход (тест пробития)'}
                 sc['phase'] = 'in_trade'; sc['title'] = '%s по наклонке: вход %s на тесте, стоп %s' % ('ЛОНГ' if long else 'ШОРТ', num(e), num(C))
@@ -884,6 +896,8 @@ def main():
         recs = c3_load(a, now)
     elif a.who == 'c4':
         recs = c4_load(a, now)
+    elif a.who == 'c5':
+        recs = c3_load(a, now, impulse=True)
     else:
         recs = merge(a, st, now)
 
@@ -940,10 +954,15 @@ def main():
         tabs.append(('rules', 'Условия', None, C3_RULES))
     if a.who == 'c4':
         tabs.append(('rules', 'Условия', None, C4_RULES))
+    if a.who == 'c5':
+        tabs.append(('rules', 'Условия', None, C5_RULES + C3_RULES))
     if a.who == 'c2':
         top, more = c2_tabs(a, recs, rej, now)
         tabs[4] = ('stats', 'Статистика', None, top + s)
         tabs += more
+    vid = video.video_tab(a.who)      # owner, 26 Dec 2026: every strategy page (not the lab) has a video illustration of the strategy
+    if vid:
+        tabs.append(('video', 'Видео', None, vid))
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
             '<header>%s<h1>Монитор волн ETH · %s</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p>%s</header>' % (
