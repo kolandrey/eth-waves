@@ -265,7 +265,7 @@ def app_files(a):
     for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
         shutil.copy(os.path.join(src, f), os.path.join(a.out, f))
     name = 'Волны ETH — ' + WHO[a.who]
-    man = {'name': name, 'short_name': {'claude': 'Волны ETH', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'c5': 'Волны №5', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
+    man = {'name': name, 'short_name': {'claude': 'Волны ETH', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'c5': 'Волны №5', 'c6': 'Волны №6', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
            'display': 'standalone', 'background_color': '#111827', 'theme_color': '#111827',
            'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
                      {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
@@ -396,9 +396,9 @@ tick();setInterval(tick,30000);
 """
 
 
-WHO = {'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'gpt': 'GPT', 'lab': 'Лаборатория'}
-SUB = {'claude': '', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'gpt': 'gpt/', 'lab': 'lab/'}
-SHOWN = ('claude', 'c2', 'c3', 'c4', 'c5', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
+WHO = {'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'c6': 'Claude № 6', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+SUB = {'claude': '', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'c6': 'c6/', 'gpt': 'gpt/', 'lab': 'lab/'}
+SHOWN = ('claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
 
 def switch(who):
@@ -713,7 +713,16 @@ C4_RULES = """<article class="card plain"><h3>Чем № 4 отличается 
 <p class="note">Точки пятёрки, B и C ставит взгляд глазами; линию, пробитие и тест считает арифметика по минутным свечам, без комиссий. «Закрепление» = закрытие пятиминутной свечи за линией — это толкование, его можно поменять. У прошлых сетапов точка C взята такой, какой её записал взгляд, иногда уже после движения, — к этим результатам доверия меньше.</p></article>"""
 
 
-def c4_load(a, now):
+C6_RULES = """<article class="card plain"><h3>Чем № 6 отличается от № 4</h3><p class="lead">Та же наклонка, что в «Claude № 4», но без ожидания: вход сразу на пробое (владелец, 26.12.2026).</p>
+<table class="kv"><tr><th>Наклонка</th><td>Линия через конец пятёрки и вершину волны B, продлённая дальше.</td></tr>
+<tr><th>Вход</th><td>Как только цена после конца волны C пересекла наклонку — сразу вход, по цене линии в эту минуту. Закрепления и теста не ждём.</td></tr>
+<tr><th>Стоп</th><td>За концом волны C.</td></tr>
+<tr><th>Остальное как раньше</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
+<tr><th>Когда входа нет</th><td>Цена ушла за конец волны C, не пробив наклонку. Или до стопа меньше 0,3% от цены входа (общее правило всех стратегий).</td></tr></table>
+<p class="note">Точки пятёрки, B и C ставит взгляд глазами; линию и пробой считает арифметика по минутным свечам, без комиссий. Если минутная свеча открылась уже за линией, вход считается по цене её открытия. У прошлых сетапов точка C взята такой, какой её записал взгляд, иногда уже после движения, — к этим результатам доверия меньше.</p></article>"""
+
+
+def c4_load(a, now, instant=False):
     """Claude № 4 (owner, 26 Dec 2026, shown on his drawing): the trendline through the five's end and the top of B; a break
     WITH a close beyond it (not a wick), then a test of the broken line = entry; stop behind C; breakeven and targets as
     in № 3 (targets from the entry). ARITHMETIC ONLY on the look's points; nothing is written back to its archive."""
@@ -722,7 +731,7 @@ def c4_load(a, now):
         recs = json.load(open(os.path.join(a.prev, 'setups.json'), encoding='utf-8'))
     except Exception:
         recs = []
-    recs = [r for r in recs if r.get('ver') == 4]             # records counted by the first entry rule (touch of the line) are recounted
+    recs = [r for r in recs if r.get('ver') == 5]             # records counted by the first entry rule (touch of the line) are recounted
     have = {r['key'] for r in recs}
     pt = lambda x: isinstance(x, list) and len(x) >= 2
     tk = lambda t: t.replace('-', '').replace(' ', '-').replace(':', '')[4:]
@@ -739,10 +748,10 @@ def c4_load(a, now):
         have.add(key)
         snap = {'id': sc.get('id', 'X'), 'dir': sc['dir'], 'phase': 'plan', 'five': five, 'fib': sc.get('fib'),
                 'abc': {'A': abc.get('A'), 'B': B, 'C': C}, 'line': [tV, V[1], tB, B[1]],
-                'title': '%s по наклонке: жду пробитие с закреплением и тест' % ('ЛОНГ' if long else 'ШОРТ'),
+                'title': '%s по наклонке: %s' % ('ЛОНГ' if long else 'ШОРТ', 'жду пробой' if instant else 'жду пробитие с закреплением и тест'),
                 'note': 'Наклонка через конец пятёрки %s и вершину B %s. Стоп за C %s.' % (num(V[1]), num(B[1]), num(C[1]))}
         recs.append({'key': key, 'src': r['key'], 'sid': snap['id'], 'dir': sc['dir'], 'status': 'potential', 'first_seen': tC, 'last_seen': tC,
-                     'phases': [], 't': tC, 'broke': None, 'ver': 4, 'snap': snap})
+                     'phases': [], 't': tC, 'broke': None, 'ver': 5, 'snap': snap})
     todo = [r for r in recs if r['status'] == 'potential']
     k = candles_1m(min(r['t'] for r in todo) + M1, now) if todo else []
     for r in todo:
@@ -757,28 +766,37 @@ def c4_load(a, now):
             if (l < C) if long else (h > C):
                 r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Снят %s: цена ушла за конец C.' % ts(t)
                 break
-            if not r['broke']:
+            e = None
+            if instant:                                           # Claude № 6 (owner, 26 Dec 2026): enter at once when the line is crossed
+                if (h > y) if long else (l < y):
+                    e = round(max(y, o) if long else min(y, o), 2); r['broke'] = t
+                    sc['note'] += ' Пробой наклонки %s.' % ts(t)
+                else:
+                    continue
+            elif not r['broke']:
                 if (t // M1) % 5 == 4 and (c - y) * sg > 0:       # the last minute of a 5m candle: its close is the 5m close
                     r['broke'] = t; r['lvl'] = round(y, 2); sc['note'] += ' Пробитие с закреплением %s, наклонка в этот момент на %s — это уровень входа.' % (ts(t), num(y))
                     sc['title'] = '%s по наклонке: пробита, жду возврат к %s' % ('ЛОНГ' if long else 'ШОРТ', num(y))
                 continue
-            if (h > V) if long else (l < V):
+            elif (h > V) if long else (l < V):
                 r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Снят %s: цена ушла дальше конца пятёрки без возврата к уровню пробития.' % ts(t)
                 break
             # owner, 26 Dec: the entry is NOT where price touches the line on the way back, it is at the PRICE where the line
             # was broken. So after the break the level is fixed (horizontal), and the test is the return to that level.
-            d = (l - r['lvl']) if long else (r['lvl'] - h)       # how far this minute stayed beyond the level (<= 0: it came back to it)
-            if not r.get('away'):
-                if d > 0:                                         # a test needs something to test: price first stands clear of the level
-                    r['away'] = t
-                continue
-            if d <= 0:
-                e = r['lvl']
+            if e is None:
+                d = (l - r['lvl']) if long else (r['lvl'] - h)   # how far this minute stayed beyond the level (<= 0: it came back to it)
+                if not r.get('away'):
+                    if d > 0:                                     # a test needs something to test: price first stands clear of the level
+                        r['away'] = t
+                    continue
+                if d <= 0:
+                    e = r['lvl']
+            if e is not None:
                 if abs(e - C) < MIN_RISK * e:                     # owner, 26 Dec: no trades with a stop closer than 0.3% of the entry price
                     r.update(status='no_entry', closed_at=t, fresh=True, tight=True); sc['note'] += ' Не взят %s: до стопа меньше 0,3%% от цены входа (вход %s, стоп %s).' % (ts(t), num(e), num(C))
                     break
-                sc['plan'] = {'entry': e, 'stop': C, 'targets': [round(e + sg * ln * m, 2) for m in (1.0, 1.618, 2.618)], 'breakeven_at': V, 'entry_label': 'вход (тест пробития)'}
-                sc['phase'] = 'in_trade'; sc['title'] = '%s по наклонке: вход %s на тесте, стоп %s' % ('ЛОНГ' if long else 'ШОРТ', num(e), num(C))
+                sc['plan'] = {'entry': e, 'stop': C, 'targets': [round(e + sg * ln * m, 2) for m in (1.0, 1.618, 2.618)], 'breakeven_at': V, 'entry_label': 'вход (пробой наклонки)' if instant else 'вход (тест пробития)'}
+                sc['phase'] = 'in_trade'; sc['title'] = '%s по наклонке: вход %s на %s, стоп %s' % ('ЛОНГ' if long else 'ШОРТ', num(e), 'пробое' if instant else 'тесте', num(C))
                 r['status'] = 'in_trade'; r['entry_time'] = chart.fmt_t(t, TZ)
                 r['sim'] = {'entry_t': t, 't': t, 'stop': float(C), 'be': False, 'next': 0, 'hits': [], 'closed': None,
                             'v1': {'left': 1.0, 'R': 0.0}, 'v2': {'left': 1.0, 'R': 0.0}}
@@ -898,6 +916,8 @@ def main():
         recs = c4_load(a, now)
     elif a.who == 'c5':
         recs = c3_load(a, now, impulse=True)
+    elif a.who == 'c6':
+        recs = c4_load(a, now, instant=True)
     else:
         recs = merge(a, st, now)
 
@@ -956,6 +976,8 @@ def main():
         tabs.append(('rules', 'Условия', None, C4_RULES))
     if a.who == 'c5':
         tabs.append(('rules', 'Условия', None, C5_RULES + C3_RULES))
+    if a.who == 'c6':
+        tabs.append(('rules', 'Условия', None, C6_RULES))
     if a.who == 'c2':
         top, more = c2_tabs(a, recs, rej, now)
         tabs[4] = ('stats', 'Статистика', None, top + s)
