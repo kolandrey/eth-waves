@@ -962,6 +962,21 @@ def home(a):
     print('home built: %d rows' % len(rows))
 
 
+def smooth(P):
+    """A smooth line through the points (owner, 26 Dec 2026: «плавнее»): monotone cubic, so the curve never swings
+    above a high or below a low that the deposit did not really reach."""
+    n = len(P)
+    if n < 3:
+        return 'M' + ' L'.join('%.1f,%.1f' % q for q in P)
+    d = [(P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]) for i in range(n - 1)]
+    m = [d[0]] + [0.0 if d[i - 1] * d[i] <= 0 else 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]) for i in range(1, n - 1)] + [d[-1]]
+    o = 'M%.1f,%.1f' % P[0]
+    for i in range(n - 1):
+        h = (P[i + 1][0] - P[i][0]) / 3
+        o += ' C%.1f,%.1f %.1f,%.1f %.1f,%.1f' % (P[i][0] + h, P[i][1] + m[i] * h, P[i + 1][0] - h, P[i + 1][1] - m[i + 1] * h, P[i + 1][0], P[i + 1][1])
+    return o
+
+
 def equity(done):
     """Statistics tab (owner, 26 Dec 2026): how the deposit grows trade by trade, starting from 100 R; second on the tab,
     right after the totals. Closed trades in the order they closed; one line per variant."""
@@ -987,8 +1002,9 @@ def equity(done):
     for i in sorted({0, n} | set(range(0, n + 1, max(1, (n + 5) // 6)))):
         g += '<text x="%.1f" y="%d" text-anchor="middle" font-size="11" fill="var(--mut)">%d</text>' % (X(i), H - 8, i)
     for nm, col, y in ser[::-1]:
-        g += '<polyline fill="none" stroke="%s" stroke-width="2.4" stroke-linejoin="round" points="%s"/>' % (col, ' '.join('%.1f,%.1f' % (X(i), Y(v)) for i, v in enumerate(y)))
-        g += ''.join('<circle cx="%.1f" cy="%.1f" r="3" fill="%s"/>' % (X(i), Y(v), col) for i, v in enumerate(y)) if n <= 40 else ''
+        P = [(X(i), Y(v)) for i, v in enumerate(y)]
+        g += '<path fill="none" stroke="%s" stroke-width="2.6" stroke-linecap="round" d="%s"/>' % (col, smooth(P))
+        g += '<circle cx="%.1f" cy="%.1f" r="4" fill="%s"/>' % (P[-1][0], P[-1][1], col)
     leg = ' · '.join('<span style="white-space:nowrap"><i style="display:inline-block;width:14px;height:3px;background:%s;vertical-align:middle;margin-right:6px"></i>%s: 100 R → <b>%s R</b></span>' % (col, nm, f1(y[-1])) for nm, col, y in ser)
     return ('<h2>Прирост депозита</h2><article class="card plain"><svg viewBox="0 0 %d %d" style="width:100%%;max-width:920px;height:auto;display:block" role="img" aria-label="Прирост депозита по сделкам">%s</svg>'
             '<p style="margin:10px 0 0">%s</p><p class="note">Старт — 100 R. По горизонтали — закрытые сделки по порядку, по вертикали — депозит в R после каждой. Пунктир — стартовые 100 R. Риск в каждой сделке — 1 R, без комиссий.</p></article>' % (W, H, g, leg))
