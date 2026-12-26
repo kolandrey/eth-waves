@@ -932,7 +932,7 @@ def home(a):
         except Exception:
             recs = None
         if recs is None:
-            rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td><td colspan="6">нет данных</td></tr>' % (SUB[k], WHO[k], NAME.get(k, '')))
+            rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td><td colspan="7">нет данных</td></tr>' % (SUB[k], WHO[k], NAME.get(k, '')))
             continue
         done = [r for r in recs if r['status'] == 'done' and r.get('sim')]
         cell = lambda v: '<td class="%s"><a href="%s"><b>%s</b></a></td>' % ('pos' if v > 0.005 else 'neg' if v < -0.005 else '', SUB[k], rr(v)) if done else '<td><a href="%s">—</a></td>' % SUB[k]
@@ -940,20 +940,20 @@ def home(a):
         run = best = 0                                        # owner, 26 Dec 2026: the longest unbroken run of stops, in the order the trades closed
         for r in sorted(done, key=lambda r: r['sim']['closed']):
             run = run + 1 if r['sim']['v1']['R'] < -0.005 else 0; best = max(best, run)
-        rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td>%s%s<td class="%s"><a href="%s"><b>%s</b></a></td><td><a href="%s">%d</a></td><td><a href="%s">%d / %d / %d</a></td><td><a href="%s">%d</a></td></tr>' % (
-            SUB[k], WHO[k], NAME.get(k, 'сама ищет и улучшает условия'), cell(sum(R)), cell(sum(r['sim']['v2']['R'] for r in done)), 'neg' if best else '', SUB[k], best if done else '—', SUB[k], len(done),
+        rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td>%s%s<td><a href="%s"><b>%s</b></a></td><td class="%s"><a href="%s"><b>%s</b></a></td><td><a href="%s">%d</a></td><td><a href="%s">%d / %d / %d</a></td><td><a href="%s">%d</a></td></tr>' % (
+            SUB[k], WHO[k], NAME.get(k, 'сама ищет и улучшает условия'), cell(sum(R)), cell(sum(r['sim']['v2']['R'] for r in done)), SUB[k], ('%d%%' % round(100.0 * sum(x > 0.005 for x in R) / len(R))) if done else '—', 'neg' if best else '', SUB[k], best if done else '—', SUB[k], len(done),
             SUB[k], sum(x > 0.005 for x in R), sum(abs(x) <= 0.005 for x in R), sum(x < -0.005 for x in R), SUB[k], sum(1 for r in recs if r['status'] == 'in_trade')))
     css = ('.sum{width:100%;border-collapse:collapse}.sum th{font-size:12px;color:var(--mut);font-weight:600;text-align:right;padding:8px 10px;white-space:nowrap}.sum th:first-child{text-align:left}'
            '.sum td{padding:0;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.sum td:first-child{text-align:left;white-space:normal}'
            '.sum a{display:block;padding:13px 10px;color:inherit;text-decoration:none}.sum tr:hover td{background:var(--bg)}.sum small{display:block;color:var(--mut);font-size:13px;font-weight:400}'
            '.sum td.pos b{color:var(--up)}.sum td.neg b{color:var(--dn)}.sum td b{font-size:17px}.sum td[colspan]{padding:13px 10px;color:var(--mut)}'
-           '@media(max-width:640px){.sum th:nth-child(n+6),.sum td:nth-child(n+6){display:none}.sum a{padding:12px 4px}.sum th{padding:8px 4px;white-space:normal;font-size:11px;vertical-align:bottom}.sum td b{font-size:15px}.sum small{font-size:12px}}')
+           '@media(max-width:640px){.sum th:nth-child(n+7),.sum td:nth-child(n+7){display:none}.sum a{padding:12px 3px}.sum th{padding:8px 3px;white-space:normal;font-size:10px;vertical-align:bottom}.sum td b{font-size:14px}.sum small{font-size:11px}}')
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — сводка</title><style>%s%s</style></head><body>' % (CSS, css),
             '<header>%s<h1>Монитор волн ETH · сводка стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('home'), ts(now)),
-            '<article class="card plain scroll"><table class="sum"><tr><th>Стратегия</th><th>Вар. №1</th><th>Вар. №2</th><th>Стопов подряд</th><th>Сделок</th><th>Плюс / ноль / минус</th><th>В работе</th></tr>',
+            '<article class="card plain scroll"><table class="sum"><tr><th>Стратегия</th><th>Вар. №1</th><th>Вар. №2</th><th>Win rate</th><th>Стопов подряд</th><th>Сделок</th><th>Плюс / ноль / минус</th><th>В работе</th></tr>',
             '\n'.join(rows), '</table></article>',
-            '<p class="note">Нажмите на строку, чтобы открыть стратегию. Итог — по закрытым сделкам. «Стопов подряд» — самая длинная непрерывная серия убыточных сделок (максимальная просадка); безубыток серию прерывает. Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. '
+            '<p class="note">Нажмите на строку, чтобы открыть стратегию. Итог — по закрытым сделкам. Win rate — доля закрытых сделок, закончившихся в плюс (по варианту №1); безубыток плюсом не считается. «Стопов подряд» — самая длинная непрерывная серия убыточных сделок (максимальная просадка); безубыток серию прерывает. Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. '
             'Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>',
             '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer></body></html>']
     os.makedirs(a.out, exist_ok=True)
