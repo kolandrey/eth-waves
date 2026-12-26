@@ -123,6 +123,12 @@ jobs:
             if [ -f prev/lab/index.html ]; then cp -r prev/lab out/lab; echo "lab page: build failed, the previous one is kept";
             else python site/build.py --out out/lab --who lab --placeholder; fi
           fi
+      - name: Build the summary page (the first page of the site; if it fails, the root page sends the visitor to Claude No 1)
+        if: steps.build.outputs.skip != '1'
+        run: |
+          if ! python site/build.py --base out --out out --who home; then
+            echo '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=c1/"><a href="c1/">Claude No 1</a>' > out/index.html
+          fi
       - name: Publish to branch gh-pages (one commit, replaced every time)
         if: steps.build.outputs.skip != '1'
         env:

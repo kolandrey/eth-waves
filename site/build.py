@@ -259,13 +259,21 @@ APP_HEAD = ('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-
             '<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){})</script>')
 
 
+def page_dir(a):
+    """Where the page itself goes. Claude № 1 keeps its archive and pictures in the root of the site (the other pages read
+    them there), but its page is in c1/, because the root page is the summary table."""
+    d = os.path.join(a.out, 'c1') if a.who == 'claude' else a.out
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
 def app_files(a):
     """Files that let a phone install the page as an app (icon on the home screen, opens without the browser bar)."""
-    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'app')
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'app'); a = argparse.Namespace(out=page_dir(a), who=a.who)
     for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
         shutil.copy(os.path.join(src, f), os.path.join(a.out, f))
     name = 'Волны ETH — ' + WHO[a.who]
-    man = {'name': name, 'short_name': {'claude': 'Волны ETH', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'c5': 'Волны №5', 'c6': 'Волны №6', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
+    man = {'name': name, 'short_name': {'home': 'Волны ETH', 'claude': 'Волны №1', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'c5': 'Волны №5', 'c6': 'Волны №6', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
            'display': 'standalone', 'background_color': '#111827', 'theme_color': '#111827',
            'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
                      {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
@@ -396,18 +404,18 @@ tick();setInterval(tick,30000);
 """
 
 
-WHO = {'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'c6': 'Claude № 6', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+WHO = {'home': 'Сводка', 'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'c6': 'Claude № 6', 'gpt': 'GPT', 'lab': 'Лаборатория'}
 # owner, 26 Dec 2026: the page header carries a short name of the strategy ("слом наклонки", "лимитка на 0,618"),
 # so that he remembers which page is which
 NAME = {'claude': 'Слом волны C', 'c2': 'Слом волны C + откат 5-3-5', 'c3': 'Лимитка на 0,618', 'c4': 'Пробитие наклонки и тест',
         'c5': 'Лимитка на 0,618, только импульс', 'c6': 'Пробой наклонки'}
-SUB = {'claude': '', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'c6': 'c6/', 'gpt': 'gpt/', 'lab': 'lab/'}
-SHOWN = ('claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
+SUB = {'home': '', 'claude': 'c1/', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'c6': 'c6/', 'gpt': 'gpt/', 'lab': 'lab/'}
+SHOWN = ('home', 'claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
 
 def switch(who):
     """The Claude / GPT / Lab switch at the top of every page. Claude is the root, the others are in their folders."""
-    up = '' if who == 'claude' else '../'
+    up = '' if who == 'home' else '../'      # owner, 26 Dec 2026: the summary table is the site's first page; every strategy lives in its folder
     return '<p class="who">' + ''.join('<a%s href="%s">%s</a>' % (' class="on"' if k == who else '', (up + SUB[k]) or './', WHO[k])
                                        for k in SHOWN) + '</p>'
 
@@ -419,7 +427,7 @@ def placeholder(a):
             '<header>%s<h1>Монитор волн ETH · %s</h1><p class="stamp">Проверено %s (UTC+1)</p></header>' % (switch(a.who), WHO[a.who], ts(now_ms())),
             '<main><article class="card plain"><h3>Этот монитор ещё не подключён</h3><p class="lead">Когда монитор %s заработает и его сторож будет подключён к сайту, здесь появятся его сетапы, картинки и статистика — в том же виде, что и у Claude.</p></article></main>' % WHO[a.who],
             '</body></html>']
-    open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
+    open(os.path.join(page_dir(a), 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
     app_files(a)
     print('placeholder page for', a.who)
 
@@ -895,10 +903,51 @@ def merge(a, st, now):
     return recs
 
 
+def home(a):
+    """The first page of the site (owner, 26 Dec 2026): one summary table of all strategies, every row opens its page.
+    Reads the archives the other steps have just written into a.base; counts exactly as their own statistics tabs do."""
+    now = now_ms(); rows = []
+    for k in SHOWN[1:]:
+        try:
+            recs = [tight_view(r) for r in json.load(open(os.path.join(a.base, SUB[k] if k != 'claude' else '', 'setups.json'), encoding='utf-8'))]
+            if k == 'c2':        # its file also holds the trades the two conditions rejected (for the «Отсеяно» tab)
+                recs = [r for r in recs if r['status'] not in ('in_trade', 'done') or ((r.get('_c2') or {}).get('c1') and (r.get('_c2') or {}).get('c2'))]
+        except Exception:
+            recs = None
+        if recs is None:
+            rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td><td colspan="5">нет данных</td></tr>' % (SUB[k], WHO[k], NAME.get(k, '')))
+            continue
+        done = [r for r in recs if r['status'] == 'done' and r.get('sim')]
+        cell = lambda v: '<td class="%s"><a href="%s"><b>%s</b></a></td>' % ('pos' if v > 0.005 else 'neg' if v < -0.005 else '', SUB[k], rr(v)) if done else '<td><a href="%s">—</a></td>' % SUB[k]
+        R = [r['sim']['v1']['R'] for r in done]
+        rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td>%s%s<td><a href="%s">%d</a></td><td><a href="%s">%d / %d / %d</a></td><td><a href="%s">%d</a></td></tr>' % (
+            SUB[k], WHO[k], NAME.get(k, 'сама ищет и улучшает условия'), cell(sum(R)), cell(sum(r['sim']['v2']['R'] for r in done)), SUB[k], len(done),
+            SUB[k], sum(x > 0.005 for x in R), sum(abs(x) <= 0.005 for x in R), sum(x < -0.005 for x in R), SUB[k], sum(1 for r in recs if r['status'] == 'in_trade')))
+    css = ('.sum{width:100%;border-collapse:collapse}.sum th{font-size:12px;color:var(--mut);font-weight:600;text-align:right;padding:8px 10px;white-space:nowrap}.sum th:first-child{text-align:left}'
+           '.sum td{padding:0;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.sum td:first-child{text-align:left;white-space:normal}'
+           '.sum a{display:block;padding:13px 10px;color:inherit;text-decoration:none}.sum tr:hover td{background:var(--bg)}.sum small{display:block;color:var(--mut);font-size:13px;font-weight:400}'
+           '.sum td.pos b{color:var(--up)}.sum td.neg b{color:var(--dn)}.sum td b{font-size:17px}.sum td[colspan]{padding:13px 10px;color:var(--mut)}'
+           '@media(max-width:640px){.sum th:nth-child(n+5),.sum td:nth-child(n+5){display:none}.sum a{padding:12px 6px}.sum th{padding:8px 6px}.sum td b{font-size:16px}}')
+    page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — сводка</title><style>%s%s</style></head><body>' % (CSS, css),
+            '<header>%s<h1>Монитор волн ETH · сводка стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('home'), ts(now)),
+            '<article class="card plain scroll"><table class="sum"><tr><th>Стратегия</th><th>Вар. №1</th><th>Вар. №2</th><th>Сделок</th><th>Плюс / ноль / минус</th><th>В работе</th></tr>',
+            '\n'.join(rows), '</table></article>',
+            '<p class="note">Нажмите на строку, чтобы открыть стратегию. Итог — по закрытым сделкам. Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. '
+            'Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>',
+            '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer></body></html>']
+    os.makedirs(a.out, exist_ok=True)
+    open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
+    app_files(a)
+    print('home built: %d rows' % len(rows))
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--prev', default='prev'); ap.add_argument('--out', default='out')
     ap.add_argument('--who', default='claude', choices=sorted(WHO)); ap.add_argument('--placeholder', action='store_true'); ap.add_argument('--state-file'); ap.add_argument('--base', default='out')
     a = ap.parse_args()
+    if a.who == 'home':
+        return home(a)
     if a.placeholder:
         return placeholder(a)
     now = now_ms()
@@ -928,7 +977,7 @@ def main():
     recs = [tight_view(r) for r in recs]; rej = [x for x in (tight_view(r) for r in rej) if x.get('sim')]
     by = lambda s: sorted([r for r in recs if r['status'] == s], key=lambda r: -r.get('closed_at', r.get('last_seen', 0)))
     work, pot, noe, done = by('in_trade'), by('potential'), by('no_entry'), sorted(by('done'), key=lambda r: -r['sim']['closed'])
-    img = '../img/' if a.who == 'c2' else 'img/'
+    img = '../img/' if a.who in ('c2', 'claude') else 'img/'
     cards = lambda lst, empty: '\n'.join(block(r, price, img) for r in lst) if lst else '<p class="empty">%s</p>' % empty
 
     w = cards(work, 'Сейчас сетапов в работе нет.')
@@ -997,7 +1046,7 @@ def main():
     page += ['<section id="%s">%s</section>' % (i, body) for i, _, _, body in tabs]
     page += ['</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer>',
              '<script>%s</script></body></html>' % JS]
-    open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
+    open(os.path.join(page_dir(a), 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
     app_files(a)
     if a.who == 'claude':
         open(os.path.join(a.out, '.nojekyll'), 'w').write('')
