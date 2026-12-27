@@ -962,7 +962,7 @@ def rsi_series(k, n=14):
     return out
 
 
-def filters(r, k, rs):
+def filters(r, k, rs, k15=(), rs15=None):
     """Owner, 27 Dec 2026: «фильтр сделок по rsi» and «находить дивергенцию» — two extra columns of the summary. The exact
     rules are MY reading (told to the owner): 5m candles, RSI 14, looked at over the correction = from the five's end to the
     entry. RSI: it reached the zone against the five (<=30 for a long, >=70 for a short). Divergence: at the extreme of the
@@ -983,7 +983,14 @@ def filters(r, k, rs):
     for i in range(1, j - 2):                                  # an earlier swing, at least 3 candles before the extreme
         if ext(w[i]) * sg <= ext(w[i - 1]) * sg and ext(w[i]) * sg <= ext(w[i + 1]) * sg and (rs[w[j][0]] - rs[w[i][0]]) * sg > 0:
             div = True; break
-    return {'rsi': (worst <= 30) if sg > 0 else (worst >= 70), 'div': div}
+    # RSI filter, second version (owner, 27 Dec: «покрути варианты и найди лучшее значение»): of 768 variants tried on the
+    # closed trades of all pages (1m/5m/15m/1h, RSI 7/9/14/21, the extreme of the correction or the moment of entry, each
+    # threshold both ways) the best was: RSI 21 on 15m at the last closed candle before the entry is above 45 for a long
+    # (below 55 for a short), i.e. the correction has NOT broken the momentum of the higher timeframe. Fitted to the past.
+    b = [c for c in k15 if c[0] + 15 * M1 <= e and c[0] in rs15][-1:] if rs15 else []
+    if not b:
+        return {'rsi': (worst <= 30) if sg > 0 else (worst >= 70), 'div': div}
+    return {'rsi': (rs15[b[0][0]] > 45) if sg > 0 else (rs15[b[0][0]] < 55), 'div': div}
 
 
 def home(a):
@@ -994,8 +1001,9 @@ def home(a):
     now = now_ms(); rows = []
     try:
         k5 = chart.fetch('ETHUSDT', '5m', 3600, now); rs = rsi_series(k5)
+        k15 = chart.fetch('ETHUSDT', '15m', 1500, now); rs15 = rsi_series(k15, 21)
     except Exception as ex:
-        print('5m candles for the filters failed', type(ex).__name__); k5, rs = [], {}
+        print('candles for the filters failed', type(ex).__name__); k5, rs, k15, rs15 = [], {}, [], {}
 
     def stat(lst):
         lst = sorted(lst, key=lambda r: r['sim']['closed']); R = [r['sim']['v1']['R'] for r in lst]; run = best = 0
@@ -1019,7 +1027,7 @@ def home(a):
             rows.append('<div class="st"><div class="hd">%s<span class="x">нет данных</span></div></div>' % nm)
             continue
         done = [r for r in recs if r['status'] == 'done' and r.get('sim')]
-        fl = [(r, filters(r, k5, rs) if k5 else None) for r in done]
+        fl = [(r, filters(r, k5, rs, k15, rs15) if k5 else None) for r in done]
         sets = [('Все сделки', done)]
         if k5:
             sets += [('С фильтром RSI', [r for r, f in fl if f and f['rsi']]), ('С дивергенцией', [r for r, f in fl if f and f['div']]),
@@ -1057,7 +1065,7 @@ def home(a):
             '\n'.join(rows), '</article>',
             '<p class="note">Нажмите на строку — раскроется разбивка: те же показатели для всех сделок, для сделок с фильтром RSI, с дивергенцией и с обоими фильтрами сразу. Кнопка «Открыть стратегию» ведёт на её страницу. Итог — по закрытым сделкам.</p>'
             '<p class="note">Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. Win rate — доля закрытых сделок, закончившихся в плюс (по варианту №1); безубыток плюсом не считается. «Стопов подряд» — самая длинная непрерывная серия убыточных сделок (максимальная просадка); безубыток серию прерывает. Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>'
-            '<p class="note">Фильтры: RSI 14 на пятиминутках, смотрим коррекцию от конца пятёрки до входа. Фильтр RSI — за коррекцию RSI опускался до 30 и ниже (для шорта — поднимался до 70 и выше). Дивергенция — на крайней точке коррекции RSI уже лучше, чем на более раннем её минимуме (для шорта — максимуме).</p>',
+            '<p class="note">Фильтр RSI: RSI 21 на 15-минутках в момент входа выше 45 для лонга (ниже 55 для шорта) — то есть коррекция не сломала силу движения на старшем таймфрейме. Эти значения подобраны перебором 768 вариантов на уже закрытых сделках, поэтому на прошлом они выглядят лучше, чем будут на новых сделках. Дивергенция: RSI 14 на пятиминутках, на крайней точке коррекции (от конца пятёрки до входа) RSI уже лучше, чем на более раннем её минимуме (для шорта — максимуме).</p>',
             '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer><script>%s</script></body></html>' % js]
     os.makedirs(a.out, exist_ok=True)
     open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
