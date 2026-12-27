@@ -116,6 +116,17 @@ jobs:
             rm -rf out_c8 out/c8
             if [ -f prev/c8/index.html ]; then cp -r prev/c8 out/c8; echo "Claude No 8 page: build failed, the previous one is kept"; fi
           fi
+      - name: Build the Claude No 9 page (limit at 0.786 of the five; a failure here must not stop the other pages)
+        if: steps.build.outputs.skip != '1'
+        env:
+          WATCHER_URL: ${{ secrets.WATCHER_URL }}
+        run: |
+          if python site/build.py --base out --prev prev/c9 --out out_c9 --who c9; then
+            rm -rf out/c9 && mv out_c9 out/c9
+          else
+            rm -rf out_c9 out/c9
+            if [ -f prev/c9/index.html ]; then cp -r prev/c9 out/c9; echo "Claude No 9 page: build failed, the previous one is kept"; fi
+          fi
       - name: Build the GPT page (its state is a file in its private repository; a failure here must not stop the Claude page)
         if: steps.build.outputs.skip != '1'
         env:

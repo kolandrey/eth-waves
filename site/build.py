@@ -273,7 +273,7 @@ def app_files(a):
     for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
         shutil.copy(os.path.join(src, f), os.path.join(a.out, f))
     name = 'Волны ETH — ' + WHO[a.who]
-    man = {'name': name, 'short_name': {'home': 'Волны ETH', 'claude': 'Волны №1', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'c5': 'Волны №5', 'c6': 'Волны №6', 'c7': 'Волны №7', 'c8': 'Волны №8', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
+    man = {'name': name, 'short_name': {'home': 'Волны ETH', 'claude': 'Волны №1', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'c5': 'Волны №5', 'c6': 'Волны №6', 'c7': 'Волны №7', 'c8': 'Волны №8', 'c9': 'Волны №9', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
            'display': 'standalone', 'background_color': '#111827', 'theme_color': '#111827',
            'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
                      {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
@@ -412,13 +412,13 @@ tick();setInterval(tick,30000);
 """
 
 
-WHO = {'home': 'Сводка', 'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'c6': 'Claude № 6', 'c7': 'Claude № 7', 'c8': 'Claude № 8', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+WHO = {'home': 'Сводка', 'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'c6': 'Claude № 6', 'c7': 'Claude № 7', 'c8': 'Claude № 8', 'c9': 'Claude № 9', 'gpt': 'GPT', 'lab': 'Лаборатория'}
 # owner, 26 Dec 2026: the page header carries a short name of the strategy ("слом наклонки", "лимитка на 0,618"),
 # so that he remembers which page is which
 NAME = {'claude': 'Слом волны C', 'c2': 'Слом волны C + откат 5-3-5', 'c3': 'Лимитка на 0,618', 'c4': 'Пробитие наклонки и тест',
-        'c5': 'Лимитка на 0,618, только импульс', 'c6': 'Пробой наклонки', 'c7': 'Тест волны 1, только импульс', 'c8': 'Лимитка на 0,5'}
-SUB = {'home': '', 'claude': 'c1/', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'c6': 'c6/', 'c7': 'c7/', 'c8': 'c8/', 'gpt': 'gpt/', 'lab': 'lab/'}
-SHOWN = ('home', 'claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
+        'c5': 'Лимитка на 0,618, только импульс', 'c6': 'Пробой наклонки', 'c7': 'Тест волны 1, только импульс', 'c8': 'Лимитка на 0,5', 'c9': 'Лимитка на 0,786'}
+SUB = {'home': '', 'claude': 'c1/', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'c6': 'c6/', 'c7': 'c7/', 'c8': 'c8/', 'c9': 'c9/', 'gpt': 'gpt/', 'lab': 'lab/'}
+SHOWN = ('home', 'claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
 
 def switch(who):
@@ -656,6 +656,14 @@ C8_RULES = """<article class="card plain"><h3>Чем № 8 отличается 
 <tr><th>Стоп</th><td>За началом пятёрки.</td></tr>
 <tr><th>Остальное как в № 3</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
 <tr><th>Когда входа нет</th><td>Цена до касания 0,5 ушла дальше конца пятёрки, или к моменту, когда взгляд заметил готовую пятёрку, цена уже прошла 0,5. Или до стопа меньше 0,3% от цены входа (общее правило всех стратегий).</td></tr></table>
+<p class="note">Пятёрки находит тот же взгляд, что и в «Claude № 1». Остальное считает арифметика по минутным свечам, без комиссий.</p></article>"""
+
+
+C9_RULES = """<article class="card plain"><h3>Чем № 9 отличается от № 3</h3><p class="lead">Всё как в «Claude № 3», только лимитный ордер стоит на откате 0,786 пятёрки вместо 0,618 (владелец, 26.12.2026).</p>
+<table class="kv"><tr><th>Вход</th><td>Лимитный ордер на уровне 0,786 отката найденной пятёрки. Вход засчитан, когда минутная свеча коснулась уровня.</td></tr>
+<tr><th>Стоп</th><td>За началом пятёрки.</td></tr>
+<tr><th>Остальное как в № 3</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
+<tr><th>Когда входа нет</th><td>Цена до касания 0,786 ушла дальше конца пятёрки, или к моменту, когда взгляд заметил готовую пятёрку, цена уже прошла 0,786. Или до стопа меньше 0,3% от цены входа (общее правило всех стратегий).</td></tr></table>
 <p class="note">Пятёрки находит тот же взгляд, что и в «Claude № 1». Остальное считает арифметика по минутным свечам, без комиссий.</p></article>"""
 
 
@@ -1058,6 +1066,8 @@ def main():
         recs = c4_load(a, now, instant=True)
     elif a.who == 'c8':
         recs = c3_load(a, now, fib=0.5)
+    elif a.who == 'c9':
+        recs = c3_load(a, now, fib=0.786)
     elif a.who == 'c7':
         recs = c3_load(a, now, impulse=True, w1=True)
     else:
@@ -1122,6 +1132,8 @@ def main():
         tabs.append(('rules', 'Условия', None, C6_RULES))
     if a.who == 'c8':
         tabs.append(('rules', 'Условия', None, C8_RULES))
+    if a.who == 'c9':
+        tabs.append(('rules', 'Условия', None, C9_RULES))
     if a.who == 'c7':
         tabs.append(('rules', 'Условия', None, C7_RULES))
     if a.who == 'c2':
