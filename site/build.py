@@ -987,13 +987,26 @@ def filters(r, k, rs):
 
 
 def home(a):
-    """The first page of the site (owner, 26 Dec 2026): one summary table of all strategies, every row opens its page.
+    """The first page of the site (owner, 26 Dec 2026): the summary of all strategies. 27 Dec, owner: «расположить так, чтобы
+    было информативно… сколько сделок при каждом фильтре, какой винрейт… может быть с раскрывающимися подокнами»: one short
+    line per strategy; a click opens the same figures for every set of trades (all / RSI filter / divergence / both).
     Reads the archives the other steps have just written into a.base; counts exactly as their own statistics tabs do."""
     now = now_ms(); rows = []
     try:
         k5 = chart.fetch('ETHUSDT', '5m', 3600, now); rs = rsi_series(k5)
     except Exception as ex:
         print('5m candles for the filters failed', type(ex).__name__); k5, rs = [], {}
+
+    def stat(lst):
+        lst = sorted(lst, key=lambda r: r['sim']['closed']); R = [r['sim']['v1']['R'] for r in lst]; run = best = 0
+        for x in R:                                           # the longest unbroken run of stops, in the order the trades closed
+            run = run + 1 if x < -0.005 else 0; best = max(best, run)
+        return {'n': len(R), 'v1': sum(R), 'v2': sum(r['sim']['v2']['R'] for r in lst), 'p': sum(x > 0.005 for x in R), 'z': sum(abs(x) <= 0.005 for x in R),
+                'm': sum(x < -0.005 for x in R), 'run': best, 'win': round(100.0 * sum(x > 0.005 for x in R) / len(R)) if R else None}
+    col = lambda v: 'pos' if v > 0.005 else 'neg' if v < -0.005 else ''
+    money = lambda q, v: '<b class="%s">%s</b>' % (col(q[v]), rr(q[v])) if q['n'] else '<b>—</b>'
+    pct = lambda q: '—' if q['win'] is None else '%d%%' % q['win']
+
     for k in SHOWN[1:]:
         try:
             recs = [tight_view(r) for r in json.load(open(os.path.join(a.base, SUB[k] if k != 'claude' else '', 'setups.json'), encoding='utf-8'))]
@@ -1001,37 +1014,51 @@ def home(a):
                 recs = [r for r in recs if r['status'] not in ('in_trade', 'done') or ((r.get('_c2') or {}).get('c1') and (r.get('_c2') or {}).get('c2'))]
         except Exception:
             recs = None
+        nm = '<span class="nm"><b>%s</b><small>%s</small></span>' % (WHO[k], NAME.get(k, 'сама ищет и улучшает условия'))
         if recs is None:
-            rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td><td colspan="9">нет данных</td></tr>' % (SUB[k], WHO[k], NAME.get(k, '')))
+            rows.append('<div class="st"><div class="hd">%s<span class="x">нет данных</span></div></div>' % nm)
             continue
         done = [r for r in recs if r['status'] == 'done' and r.get('sim')]
-        cell = lambda v: '<td class="%s"><a href="%s"><b>%s</b></a></td>' % ('pos' if v > 0.005 else 'neg' if v < -0.005 else '', SUB[k], rr(v)) if done else '<td><a href="%s">—</a></td>' % SUB[k]
-        R = [r['sim']['v1']['R'] for r in done]
         fl = [(r, filters(r, k5, rs) if k5 else None) for r in done]
-        def fcell(name):
-            v = [r['sim']['v1']['R'] for r, f in fl if f and f[name]]
-            if not k5 or not done:
-                return '<td><a href="%s">—</a></td>' % SUB[k]
-            return '<td class="%s"><a href="%s"><b>%s</b><small>%d из %d</small></a></td>' % ('pos' if sum(v) > 0.005 else 'neg' if sum(v) < -0.005 else '', SUB[k], rr(sum(v)) if v else '—', len(v), len(done))
-        run = best = 0                                        # owner, 26 Dec 2026: the longest unbroken run of stops, in the order the trades closed
-        for r in sorted(done, key=lambda r: r['sim']['closed']):
-            run = run + 1 if r['sim']['v1']['R'] < -0.005 else 0; best = max(best, run)
-        rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td>%s%s%s%s<td><a href="%s"><b>%s</b></a></td><td class="%s"><a href="%s"><b>%s</b></a></td><td><a href="%s">%d</a></td><td><a href="%s">%d / %d / %d</a></td><td><a href="%s">%d</a></td></tr>' % (
-            SUB[k], WHO[k], NAME.get(k, 'сама ищет и улучшает условия'), cell(sum(R)), cell(sum(r['sim']['v2']['R'] for r in done)), fcell('rsi'), fcell('div'), SUB[k], ('%d%%' % round(100.0 * sum(x > 0.005 for x in R) / len(R))) if done else '—', 'neg' if best else '', SUB[k], best if done else '—', SUB[k], len(done),
-            SUB[k], sum(x > 0.005 for x in R), sum(abs(x) <= 0.005 for x in R), sum(x < -0.005 for x in R), SUB[k], sum(1 for r in recs if r['status'] == 'in_trade')))
-    css = ('.sum{width:100%;border-collapse:collapse}.sum th{font-size:12px;color:var(--mut);font-weight:600;text-align:right;padding:8px 10px;white-space:nowrap}.sum th:first-child{text-align:left}'
-           '.sum td{padding:0;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.sum td:first-child{text-align:left;white-space:normal}'
-           '.sum a{display:block;padding:13px 10px;color:inherit;text-decoration:none}.sum tr:hover td{background:var(--bg)}.sum small{display:block;color:var(--mut);font-size:13px;font-weight:400}'
-           '.sum td.pos b{color:var(--up)}.sum td.neg b{color:var(--dn)}.sum td b{font-size:17px}.sum td[colspan]{padding:13px 10px;color:var(--mut)}'
-           '@media(max-width:640px){.sum{min-width:560px}.sum th:nth-child(n+9),.sum td:nth-child(n+9){display:none}.sum a{padding:12px 3px}.sum th{padding:8px 3px;white-space:normal;font-size:10px;vertical-align:bottom}.sum td b{font-size:14px}.sum small{font-size:11px}}')
+        sets = [('Все сделки', done)]
+        if k5:
+            sets += [('С фильтром RSI', [r for r, f in fl if f and f['rsi']]), ('С дивергенцией', [r for r, f in fl if f and f['div']]),
+                     ('RSI и дивергенция вместе', [r for r, f in fl if f and f['rsi'] and f['div']])]
+        q = stat(done)
+        inner = '<table class="in"><tr><th>Какие сделки</th><th>Сделок</th><th>Вар. №1</th><th>Вар. №2</th><th>Win rate</th><th>Стопов подряд</th><th>Плюс / ноль / минус</th></tr>' + ''.join(
+            '<tr><td>%s</td><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+                t, x['n'], money(x, 'v1'), money(x, 'v2'), pct(x), x['run'] if x['n'] else '—', ('%d / %d / %d' % (x['p'], x['z'], x['m'])) if x['n'] else '—')
+            for t, x in ((t, stat(l)) for t, l in sets)) + '</table>'
+        rows.append('<details class="st"><summary class="hd">%s<span>%s</span><span>%s</span><span>%s</span><span class="w">%s</span><span>%d</span></summary>'
+                    '<div class="bd">%s<p class="more"><span>В работе сейчас: %d</span><a href="%s">Открыть стратегию →</a></p></div></details>' % (
+                        nm, money(q, 'v1'), money(q, 'v2'), pct(q), q['run'] if q['n'] else '—', q['n'], inner, sum(1 for r in recs if r['status'] == 'in_trade'), SUB[k]))
+    css = ('.sm{padding:0;overflow:hidden}.hd{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px 74px 74px 70px 22px;gap:0 6px;align-items:center;padding:13px 14px;text-align:right}'
+           '.hd>span:first-child{text-align:left}.lg{font-size:12px;color:var(--mut);font-weight:600;padding-top:10px;padding-bottom:10px}.lg span{white-space:normal;line-height:1.2}'
+           '.st{border-top:1px solid var(--line)}.st summary{list-style:none;cursor:pointer}.st summary::-webkit-details-marker{display:none}.st summary:hover{background:var(--bg)}'
+           '.st summary:after{content:"▾";color:var(--mut);font-size:14px}.st[open] summary:after{content:"▴"}.st[open] summary{background:var(--bg)}'
+           '.nm b{display:block}.nm small{display:block;color:var(--mut);font-size:13px;font-weight:400}.hd b{font-size:17px}.hd .nm b{font-size:16px}'
+           'b.pos{color:var(--up)}b.neg{color:var(--dn)}.x{grid-column:2/-1;color:var(--mut)}'
+           '.bd{padding:4px 14px 14px;background:var(--bg);overflow-x:auto}.in{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px}'
+           '.in th{font-size:12px;color:var(--mut);font-weight:600;text-align:right;padding:9px 10px}.in td{padding:10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}'
+           '.in th:first-child,.in td:first-child{text-align:left}.in td:first-child{white-space:normal;font-weight:600}.in tr:nth-child(2) td{background:rgba(127,127,127,.07)}'
+           '.more{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0 0;color:var(--mut)}'
+           '.more a{font-weight:600;padding:9px 16px;border-radius:999px;background:var(--ink);color:var(--card);text-decoration:none;white-space:nowrap}'
+           '.tg{font:inherit;font-weight:600;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;margin:0 0 12px}'
+           '@media(max-width:640px){.hd{grid-template-columns:minmax(0,1fr) 58px 58px 38px 28px 16px;gap:0 4px;padding:12px 8px}.hd .w{display:none}.hd b{font-size:14px}.hd .nm b{font-size:14px}'
+           '.nm small{font-size:11px}.lg{font-size:10px}.bd{padding:2px 6px 12px}.in th{font-size:10px;padding:7px 4px;white-space:normal}.in td{padding:9px 4px;font-size:13px}'
+           '.in th:nth-child(7),.in td:nth-child(7){display:none}}')
+    js = ("var d=[].slice.call(document.querySelectorAll('details.st')),b=document.getElementById('tg');"
+          "b.onclick=function(){var o=d.some(function(x){return !x.open});d.forEach(function(x){x.open=o});b.textContent=o?'Свернуть все':'Раскрыть все'};")
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — сводка</title><style>%s%s</style></head><body>' % (CSS, css),
             '<header>%s<h1>Монитор волн ETH · сводка стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('home'), ts(now)),
-            '<article class="card plain scroll"><table class="sum"><tr><th>Стратегия</th><th>Вар. №1</th><th>Вар. №2</th><th>С фильтром RSI</th><th>С дивер­генцией</th><th>Win rate</th><th>Стопов подряд</th><th>Сделок</th><th>Плюс / ноль / минус</th><th>В работе</th></tr>',
-            '\n'.join(rows), '</table></article>',
-            '<p class="note">Нажмите на строку, чтобы открыть стратегию. Итог — по закрытым сделкам. «С фильтром RSI» и «С дивергенцией» — итог варианта №1, если брать только сделки, прошедшие фильтр; под числом — сколько сделок прошло. RSI 14 на пятиминутках, смотрим коррекцию от конца пятёрки до входа. Фильтр RSI: за коррекцию RSI опускался до 30 и ниже (для шорта — поднимался до 70 и выше). Дивергенция: на крайней точке коррекции RSI уже лучше, чем на более раннем её минимуме (для шорта — максимуме). Win rate — доля закрытых сделок, закончившихся в плюс (по варианту №1); безубыток плюсом не считается. «Стопов подряд» — самая длинная непрерывная серия убыточных сделок (максимальная просадка); безубыток серию прерывает. Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. '
-            'Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>',
-            '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer></body></html>']
+            '<button id="tg" class="tg">Раскрыть все</button>',
+            '<article class="card plain sm"><div class="hd lg"><span>Стратегия</span><span>Вар. №1</span><span>Вар. №2</span><span>Win rate</span><span class="w">Стопов подряд</span><span>Сделок</span><span></span></div>',
+            '\n'.join(rows), '</article>',
+            '<p class="note">Нажмите на строку — раскроется разбивка: те же показатели для всех сделок, для сделок с фильтром RSI, с дивергенцией и с обоими фильтрами сразу. Кнопка «Открыть стратегию» ведёт на её страницу. Итог — по закрытым сделкам.</p>'
+            '<p class="note">Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. Win rate — доля закрытых сделок, закончившихся в плюс (по варианту №1); безубыток плюсом не считается. «Стопов подряд» — самая длинная непрерывная серия убыточных сделок (максимальная просадка); безубыток серию прерывает. Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>'
+            '<p class="note">Фильтры: RSI 14 на пятиминутках, смотрим коррекцию от конца пятёрки до входа. Фильтр RSI — за коррекцию RSI опускался до 30 и ниже (для шорта — поднимался до 70 и выше). Дивергенция — на крайней точке коррекции RSI уже лучше, чем на более раннем её минимуме (для шорта — максимуме).</p>',
+            '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer><script>%s</script></body></html>' % js]
     os.makedirs(a.out, exist_ok=True)
     open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
     app_files(a)
