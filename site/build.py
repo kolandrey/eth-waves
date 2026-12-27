@@ -678,6 +678,8 @@ def c3_load(a, now, impulse=False, w1=False, stop5=False, fib=0.618):
     FL = ('%g' % fib).replace('.', ',')
     if w1:
         recs = [r for r in recs if r.get('imp')]              # owner, 26 Dec: № 7 takes impulses only; records counted before that are recounted
+    else:                                                     # 27 Dec 2026: № 5 had counted new fives by № 7's rules (wave 1 entry); such records are recounted
+        recs = [r for r in recs if r['snap'].get('lv', FL) == FL]
     have = {r['key'] for r in recs}
     pt = lambda x: isinstance(x, list) and len(x) >= 2
     tk = lambda t: t.replace('-', '').replace(' ', '-').replace(':', '')[4:]
@@ -691,8 +693,8 @@ def c3_load(a, now, impulse=False, w1=False, stop5=False, fib=0.618):
             continue
         long = sc['dir'] == 'long'; sg = 1 if long else -1
         if impulse:                                           # Claude № 5 (owner, 26 Dec 2026): wave iv must stay out of wave i's zone
-            w1, w4 = five.get('i'), five.get('iv')
-            if not (five.get('start') and pt(w1) and pt(w4)) or (w4[1] - w1[1]) * sg <= 0:
+            i1, w4 = five.get('i'), five.get('iv')         # not «w1»: that is this function's own switch for № 7
+            if not (five.get('start') and pt(i1) and pt(w4)) or (w4[1] - i1[1]) * sg <= 0:
                 continue
         have.add(key)
         if (V[1] - S[1]) * sg <= 0:
