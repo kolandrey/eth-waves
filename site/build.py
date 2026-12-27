@@ -945,10 +945,55 @@ def merge(a, st, now):
     return recs
 
 
+M5 = 5 * M1
+
+
+def rsi_series(k, n=14):
+    """Wilder's RSI on the closes of candles k; {open time: rsi}, the first n candles have none."""
+    out, up, dn = {}, 0.0, 0.0
+    for i in range(1, len(k)):
+        d = k[i][4] - k[i - 1][4]; u, w = max(d, 0.0), max(-d, 0.0)
+        if i <= n:
+            up += u / n; dn += w / n
+        else:
+            up = (up * (n - 1) + u) / n; dn = (dn * (n - 1) + w) / n
+        if i >= n:
+            out[k[i][0]] = 100.0 if dn == 0 else 100.0 - 100.0 / (1 + up / dn)
+    return out
+
+
+def filters(r, k, rs):
+    """Owner, 27 Dec 2026: «фильтр сделок по rsi» and «находить дивергенцию» — two extra columns of the summary. The exact
+    rules are MY reading (told to the owner): 5m candles, RSI 14, looked at over the correction = from the five's end to the
+    entry. RSI: it reached the zone against the five (<=30 for a long, >=70 for a short). Divergence: at the extreme of the
+    correction RSI is better than at an earlier swing of the same correction. ARITHMETIC ONLY, nothing about the waves."""
+    five = (r.get('snap') or {}).get('five') or {}; V = five.get('v') or five.get('end'); e = (r.get('sim') or {}).get('entry_t')
+    if not (isinstance(V, list) and len(V) >= 2 and e):
+        return None
+    t0 = chart.parse_t(V[0], TZ); sg = 1 if r['dir'] == 'long' else -1
+    w = [c for c in k if t0 <= c[0] and c[0] + M5 <= e and c[0] in rs]
+    if not w:
+        w = [c for c in k if c[0] + M5 <= e and c[0] in rs][-1:]
+    if not w:
+        return None
+    ext = lambda c: c[3] if sg > 0 else c[2]                   # the low of a candle for a long, the high for a short
+    worst = min(rs[c[0]] * sg for c in w) * sg                 # the lowest RSI of the correction for a long, the highest for a short
+    j = min(range(len(w)), key=lambda i: ext(w[i]) * sg)       # the candle with the extreme of the correction
+    div = False
+    for i in range(1, j - 2):                                  # an earlier swing, at least 3 candles before the extreme
+        if ext(w[i]) * sg <= ext(w[i - 1]) * sg and ext(w[i]) * sg <= ext(w[i + 1]) * sg and (rs[w[j][0]] - rs[w[i][0]]) * sg > 0:
+            div = True; break
+    return {'rsi': (worst <= 30) if sg > 0 else (worst >= 70), 'div': div}
+
+
 def home(a):
     """The first page of the site (owner, 26 Dec 2026): one summary table of all strategies, every row opens its page.
     Reads the archives the other steps have just written into a.base; counts exactly as their own statistics tabs do."""
     now = now_ms(); rows = []
+    try:
+        k5 = chart.fetch('ETHUSDT', '5m', 3600, now); rs = rsi_series(k5)
+    except Exception as ex:
+        print('5m candles for the filters failed', type(ex).__name__); k5, rs = [], {}
     for k in SHOWN[1:]:
         try:
             recs = [tight_view(r) for r in json.load(open(os.path.join(a.base, SUB[k] if k != 'claude' else '', 'setups.json'), encoding='utf-8'))]
@@ -957,28 +1002,34 @@ def home(a):
         except Exception:
             recs = None
         if recs is None:
-            rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td><td colspan="7">нет данных</td></tr>' % (SUB[k], WHO[k], NAME.get(k, '')))
+            rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td><td colspan="9">нет данных</td></tr>' % (SUB[k], WHO[k], NAME.get(k, '')))
             continue
         done = [r for r in recs if r['status'] == 'done' and r.get('sim')]
         cell = lambda v: '<td class="%s"><a href="%s"><b>%s</b></a></td>' % ('pos' if v > 0.005 else 'neg' if v < -0.005 else '', SUB[k], rr(v)) if done else '<td><a href="%s">—</a></td>' % SUB[k]
         R = [r['sim']['v1']['R'] for r in done]
+        fl = [(r, filters(r, k5, rs) if k5 else None) for r in done]
+        def fcell(name):
+            v = [r['sim']['v1']['R'] for r, f in fl if f and f[name]]
+            if not k5 or not done:
+                return '<td><a href="%s">—</a></td>' % SUB[k]
+            return '<td class="%s"><a href="%s"><b>%s</b><small>%d из %d</small></a></td>' % ('pos' if sum(v) > 0.005 else 'neg' if sum(v) < -0.005 else '', SUB[k], rr(sum(v)) if v else '—', len(v), len(done))
         run = best = 0                                        # owner, 26 Dec 2026: the longest unbroken run of stops, in the order the trades closed
         for r in sorted(done, key=lambda r: r['sim']['closed']):
             run = run + 1 if r['sim']['v1']['R'] < -0.005 else 0; best = max(best, run)
-        rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td>%s%s<td><a href="%s"><b>%s</b></a></td><td class="%s"><a href="%s"><b>%s</b></a></td><td><a href="%s">%d</a></td><td><a href="%s">%d / %d / %d</a></td><td><a href="%s">%d</a></td></tr>' % (
-            SUB[k], WHO[k], NAME.get(k, 'сама ищет и улучшает условия'), cell(sum(R)), cell(sum(r['sim']['v2']['R'] for r in done)), SUB[k], ('%d%%' % round(100.0 * sum(x > 0.005 for x in R) / len(R))) if done else '—', 'neg' if best else '', SUB[k], best if done else '—', SUB[k], len(done),
+        rows.append('<tr><td><a href="%s"><b>%s</b><small>%s</small></a></td>%s%s%s%s<td><a href="%s"><b>%s</b></a></td><td class="%s"><a href="%s"><b>%s</b></a></td><td><a href="%s">%d</a></td><td><a href="%s">%d / %d / %d</a></td><td><a href="%s">%d</a></td></tr>' % (
+            SUB[k], WHO[k], NAME.get(k, 'сама ищет и улучшает условия'), cell(sum(R)), cell(sum(r['sim']['v2']['R'] for r in done)), fcell('rsi'), fcell('div'), SUB[k], ('%d%%' % round(100.0 * sum(x > 0.005 for x in R) / len(R))) if done else '—', 'neg' if best else '', SUB[k], best if done else '—', SUB[k], len(done),
             SUB[k], sum(x > 0.005 for x in R), sum(abs(x) <= 0.005 for x in R), sum(x < -0.005 for x in R), SUB[k], sum(1 for r in recs if r['status'] == 'in_trade')))
     css = ('.sum{width:100%;border-collapse:collapse}.sum th{font-size:12px;color:var(--mut);font-weight:600;text-align:right;padding:8px 10px;white-space:nowrap}.sum th:first-child{text-align:left}'
            '.sum td{padding:0;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.sum td:first-child{text-align:left;white-space:normal}'
            '.sum a{display:block;padding:13px 10px;color:inherit;text-decoration:none}.sum tr:hover td{background:var(--bg)}.sum small{display:block;color:var(--mut);font-size:13px;font-weight:400}'
            '.sum td.pos b{color:var(--up)}.sum td.neg b{color:var(--dn)}.sum td b{font-size:17px}.sum td[colspan]{padding:13px 10px;color:var(--mut)}'
-           '@media(max-width:640px){.sum th:nth-child(n+7),.sum td:nth-child(n+7){display:none}.sum a{padding:12px 3px}.sum th{padding:8px 3px;white-space:normal;font-size:10px;vertical-align:bottom}.sum td b{font-size:14px}.sum small{font-size:11px}}')
+           '@media(max-width:640px){.sum{min-width:560px}.sum th:nth-child(n+9),.sum td:nth-child(n+9){display:none}.sum a{padding:12px 3px}.sum th{padding:8px 3px;white-space:normal;font-size:10px;vertical-align:bottom}.sum td b{font-size:14px}.sum small{font-size:11px}}')
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — сводка</title><style>%s%s</style></head><body>' % (CSS, css),
             '<header>%s<h1>Монитор волн ETH · сводка стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('home'), ts(now)),
-            '<article class="card plain scroll"><table class="sum"><tr><th>Стратегия</th><th>Вар. №1</th><th>Вар. №2</th><th>Win rate</th><th>Стопов подряд</th><th>Сделок</th><th>Плюс / ноль / минус</th><th>В работе</th></tr>',
+            '<article class="card plain scroll"><table class="sum"><tr><th>Стратегия</th><th>Вар. №1</th><th>Вар. №2</th><th>С фильтром RSI</th><th>С дивер­генцией</th><th>Win rate</th><th>Стопов подряд</th><th>Сделок</th><th>Плюс / ноль / минус</th><th>В работе</th></tr>',
             '\n'.join(rows), '</table></article>',
-            '<p class="note">Нажмите на строку, чтобы открыть стратегию. Итог — по закрытым сделкам. Win rate — доля закрытых сделок, закончившихся в плюс (по варианту №1); безубыток плюсом не считается. «Стопов подряд» — самая длинная непрерывная серия убыточных сделок (максимальная просадка); безубыток серию прерывает. Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. '
+            '<p class="note">Нажмите на строку, чтобы открыть стратегию. Итог — по закрытым сделкам. «С фильтром RSI» и «С дивергенцией» — итог варианта №1, если брать только сделки, прошедшие фильтр; под числом — сколько сделок прошло. RSI 14 на пятиминутках, смотрим коррекцию от конца пятёрки до входа. Фильтр RSI: за коррекцию RSI опускался до 30 и ниже (для шорта — поднимался до 70 и выше). Дивергенция: на крайней точке коррекции RSI уже лучше, чем на более раннем её минимуме (для шорта — максимуме). Win rate — доля закрытых сделок, закончившихся в плюс (по варианту №1); безубыток плюсом не считается. «Стопов подряд» — самая длинная непрерывная серия убыточных сделок (максимальная просадка); безубыток серию прерывает. Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. '
             'Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>',
             '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer></body></html>']
     os.makedirs(a.out, exist_ok=True)

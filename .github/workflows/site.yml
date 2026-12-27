@@ -158,6 +158,8 @@ jobs:
           fi
       - name: Build the summary page (the first page of the site; if it fails, the root page sends the visitor to Claude No 1)
         if: steps.build.outputs.skip != '1'
+        env:
+          WATCHER_URL: ${{ secrets.WATCHER_URL }}
         run: |
           if ! python site/build.py --base out --out out --who home; then
             echo '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=c1/"><a href="c1/">Claude No 1</a>' > out/index.html
