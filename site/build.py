@@ -273,7 +273,7 @@ def app_files(a):
     for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
         shutil.copy(os.path.join(src, f), os.path.join(a.out, f))
     name = 'Волны ETH — ' + WHO[a.who]
-    man = {'name': name, 'short_name': {'home': 'Волны ETH', 'claude': 'Волны №1', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'c5': 'Волны №5', 'c6': 'Волны №6', 'c7': 'Волны №7', 'c8': 'Волны №8', 'c9': 'Волны №9', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
+    man = {'name': name, 'short_name': {'home': 'Волны ETH', 'top': 'Рейтинг ETH', 'claude': 'Волны №1', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'c5': 'Волны №5', 'c6': 'Волны №6', 'c7': 'Волны №7', 'c8': 'Волны №8', 'c9': 'Волны №9', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
            'display': 'standalone', 'background_color': '#111827', 'theme_color': '#111827',
            'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
                      {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
@@ -412,13 +412,13 @@ tick();setInterval(tick,30000);
 """
 
 
-WHO = {'home': 'Сводка', 'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'c6': 'Claude № 6', 'c7': 'Claude № 7', 'c8': 'Claude № 8', 'c9': 'Claude № 9', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+WHO = {'home': 'Сводка', 'top': 'Рейтинг', 'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'c6': 'Claude № 6', 'c7': 'Claude № 7', 'c8': 'Claude № 8', 'c9': 'Claude № 9', 'gpt': 'GPT', 'lab': 'Лаборатория'}
 # owner, 26 Dec 2026: the page header carries a short name of the strategy ("слом наклонки", "лимитка на 0,618"),
 # so that he remembers which page is which
 NAME = {'claude': 'Слом волны C', 'c2': 'Слом волны C + откат 5-3-5', 'c3': 'Лимитка на 0,618', 'c4': 'Пробитие наклонки и тест',
         'c5': 'Лимитка на 0,618, только импульс', 'c6': 'Пробой наклонки', 'c7': 'Тест волны 1, только импульс', 'c8': 'Лимитка на 0,5', 'c9': 'Лимитка на 0,786'}
-SUB = {'home': '', 'claude': 'c1/', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'c6': 'c6/', 'c7': 'c7/', 'c8': 'c8/', 'c9': 'c9/', 'gpt': 'gpt/', 'lab': 'lab/'}
-SHOWN = ('home', 'claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
+SUB = {'home': '', 'top': 'top/', 'claude': 'c1/', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'c6': 'c6/', 'c7': 'c7/', 'c8': 'c8/', 'c9': 'c9/', 'gpt': 'gpt/', 'lab': 'lab/'}
+SHOWN = ('home', 'top', 'claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
 
 def switch(who):
@@ -1015,7 +1015,8 @@ def home(a):
     money = lambda q, v: '<b class="%s">%s</b>' % (col(q[v]), rr(q[v])) if q['n'] else '<b>—</b>'
     pct = lambda q: '—' if q['win'] is None else '%d%%' % q['win']
 
-    for k in SHOWN[1:]:
+    rank = []
+    for k in SHOWN[2:]:
         try:
             recs = [tight_view(r) for r in json.load(open(os.path.join(a.base, SUB[k] if k != 'claude' else '', 'setups.json'), encoding='utf-8'))]
             if k == 'c2':        # its file also holds the trades the two conditions rejected (for the «Отсеяно» tab)
@@ -1033,6 +1034,7 @@ def home(a):
             sets += [('С фильтром RSI', [r for r, f in fl if f and f['rsi']]), ('С дивергенцией', [r for r, f in fl if f and f['div']]),
                      ('RSI и дивергенция вместе', [r for r, f in fl if f and f['rsi'] and f['div']])]
         q = stat(done)
+        rank += [(k, t, stat(l)) for t, l in sets]
         inner = '<table class="in"><tr><th>Какие сделки</th><th>Сделок</th><th>Вар. №1</th><th>Вар. №2</th><th>Win rate</th><th>Стопов подряд</th><th>Плюс / ноль / минус</th></tr>' + ''.join(
             '<tr><td>%s</td><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
                 t, x['n'], money(x, 'v1'), money(x, 'v2'), pct(x), x['run'] if x['n'] else '—', ('%d / %d / %d' % (x['p'], x['z'], x['m'])) if x['n'] else '—')
@@ -1071,6 +1073,34 @@ def home(a):
     open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
     app_files(a)
     print('home built: %d rows' % len(rows))
+
+    # «Рейтинг» (owner, 27 Dec 2026): every strategy with every setting (all trades / RSI filter / divergence / both), from the
+    # best to the worst by the total of variant №1; every line opens its strategy. Sets with under 5 closed trades are listed
+    # apart: one lucky trade must not top the list (my reading, told to the owner).
+    MINN = 5
+    def line(i, k, t, x):
+        return ('<a class="rk" href="../%s"><span class="no">%s</span><span class="nm"><b>%s · <i>%s</i></b><small>%s</small></span><span>%s</span><span>%s</span><span>%s</span><span class="w">%s</span><span>%d</span></a>' % (
+            SUB[k], i, WHO[k], t[0].lower() + t[1:], NAME.get(k, 'сама ищет условия'), money(x, 'v1'), money(x, 'v2'), pct(x), x['run'] if x['n'] else '—', x['n']))
+    good = sorted([r for r in rank if r[2]['n'] >= MINN], key=lambda r: (-r[2]['v1'], -r[2]['v2']))
+    few = sorted([r for r in rank if 0 < r[2]['n'] < MINN], key=lambda r: (-r[2]['v1'], -r[2]['v2']))
+    css2 = ('.rk{display:grid;grid-template-columns:34px minmax(0,1fr) 92px 92px 74px 74px 70px;gap:0 6px;align-items:center;padding:12px 14px;text-align:right;border-top:1px solid var(--line);color:inherit;text-decoration:none}'
+            'a.rk:hover{background:var(--bg)}.rk .nm{text-align:left}.rk .no{text-align:left;color:var(--mut);font-weight:700}.rk b{font-size:16px}.rk .nm b{font-size:15px}'
+            '.rk .nm i{font-style:normal;color:var(--acc,#2962ff)}.rk.lg{border-top:0;font-size:12px;color:var(--mut);font-weight:600}.rk.lg span{line-height:1.2}'
+            '@media(max-width:640px){.rk{grid-template-columns:22px minmax(0,1fr) 58px 58px 38px 28px;gap:0 4px;padding:11px 8px}.rk .w{display:none}.rk b{font-size:14px}.rk .nm b{font-size:13px}.rk.lg{font-size:10px}}')
+    hdr = '<div class="rk lg"><span>№</span><span class="nm">Стратегия и настройка</span><span>Вар. №1</span><span>Вар. №2</span><span>Win rate</span><span class="w">Стопов подряд</span><span>Сделок</span></div>'
+    page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — рейтинг</title><style>%s%s%s</style></head><body>' % (CSS, css, css2),
+            '<header>%s<h1>Монитор волн ETH · рейтинг стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('top'), ts(now)),
+            '<article class="card plain sm">' + hdr + '\n'.join(line(i + 1, *r) for i, r in enumerate(good)) + '</article>',
+            '<h2>Мало сделок — в рейтинг не входят</h2><article class="card plain sm">' + hdr + ('\n'.join(line('·', *r) for r in few) or '<p class="empty" style="padding:14px">Таких нет.</p>') + '</article>',
+            '<p class="note">От лучшей к худшей по итогу варианта №1 на закрытых сделках. Каждая строка — стратегия с одной настройкой: все сделки, с фильтром RSI, с дивергенцией или с обоими фильтрами. Нажмите на строку, чтобы открыть стратегию. Наборы, где закрытых сделок меньше %d, вынесены вниз: по ним судить рано.</p>' % MINN,
+            '<p class="note">Фильтр RSI: RSI 21 на 15-минутках в момент входа выше 45 для лонга (ниже 55 для шорта); значения подобраны на прошлых сделках. Дивергенция: RSI 14 на пятиминутках. Win rate — доля сделок в плюс; «стопов подряд» — самая длинная серия стопов. Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>',
+            '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer></body></html>']
+    a2 = argparse.Namespace(**vars(a)); a2.who = 'top'; a2.out = os.path.join(a.out, 'top')
+    os.makedirs(a2.out, exist_ok=True)
+    open(os.path.join(a2.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
+    app_files(a2)
+    print('top built: %d lines, %d with few trades' % (len(good), len(few)))
 
 
 def smooth(P):
@@ -1125,7 +1155,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--prev', default='prev'); ap.add_argument('--out', default='out')
     ap.add_argument('--who', default='claude', choices=sorted(WHO)); ap.add_argument('--placeholder', action='store_true'); ap.add_argument('--state-file'); ap.add_argument('--base', default='out')
     a = ap.parse_args()
-    if a.who == 'home':
+    if a.who in ('home', 'top'):
         return home(a)
     if a.placeholder:
         return placeholder(a)
