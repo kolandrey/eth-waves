@@ -1038,7 +1038,7 @@ def home(a):
                 e['t'].append([r['sim']['closed'], round(r['sim']['v1']['R'], 4), round(r['sim']['v2']['R'], 4), (1 if f and f['rsi'] else 0) + (2 if f and f['div'] else 0)])
         data.append(e)
     MINN = 5      # «Рейтинг»: sets with fewer closed trades are listed apart — one lucky trade must not top the list (my reading, told to the owner)
-    css = ('.sm{padding:0;overflow:hidden}.hd{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px 74px 74px 70px 22px;gap:0 6px;align-items:center;padding:13px 14px;text-align:right}'
+    css = ('.sm{padding:0;overflow:hidden}.hd{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px 74px 92px 70px 22px;gap:0 6px;align-items:center;padding:13px 14px;text-align:right}'
            '.hd>span:first-child{text-align:left}.lg{font-size:12px;color:var(--mut);font-weight:600;padding-top:10px;padding-bottom:10px}.lg span{white-space:normal;line-height:1.2}'
            '.st{border-top:1px solid var(--line)}.st summary{list-style:none;cursor:pointer}.st summary::-webkit-details-marker{display:none}.st summary:hover{background:var(--bg)}'
            '.st summary:after{content:"▾";color:var(--mut);font-size:14px}.st[open] summary:after{content:"▴"}.st[open] summary{background:var(--bg)}'
@@ -1053,7 +1053,7 @@ def home(a):
            '.per{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}.per button{font:inherit;font-weight:600;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}'
            '.per button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.dt{display:none;gap:6px;align-items:center;color:var(--mut);flex-wrap:wrap}.dt.on{display:inline-flex}'
            '.dt input{font:inherit;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}#pl{margin:0 0 12px}'
-           '@media(max-width:640px){.hd{grid-template-columns:minmax(0,1fr) 58px 58px 38px 28px 16px;gap:0 4px;padding:12px 8px}.hd .w{display:none}.hd b{font-size:14px}.hd .nm b{font-size:14px}'
+           '@media(max-width:640px){.hd{grid-template-columns:repeat(5,minmax(0,1fr)) 14px;gap:5px 4px;padding:12px 8px}.hd .nm{grid-column:1/-1}.lg>span:first-child{display:none}.hd b{font-size:14px}.hd .nm b{font-size:14px}'
            '.nm small{font-size:11px}.lg{font-size:10px}.bd{padding:2px 6px 12px}.in th{font-size:10px;padding:7px 4px;white-space:normal}.in td{padding:9px 4px;font-size:13px}'
            '.in th:nth-child(7),.in td:nth-child(7){display:none}.per button{padding:7px 12px;font-size:14px}}')
     bar = ('<div class="per" id="per"><button data-m="all">Весь период</button><button data-m="30">Месяц</button><button data-m="7">Неделя</button><button data-m="c">Свои даты</button>'
@@ -1063,10 +1063,11 @@ def home(a):
             "function $(i){return document.getElementById(i)}"
             "function rng(){var n=Date.now(),d=864e5;if(P.m=='7')return[n-7*d,1/0];if(P.m=='30')return[n-30*d,1/0];"
             "if(P.m=='c'){var a=P.a?new Date(P.a+'T00:00').getTime():0,b=P.b?new Date(P.b+'T00:00').getTime()+d:1/0;return[a||0,b||1/0]}return[0,1/0]}"
-            "function stat(l){l=l.slice().sort(function(x,y){return x[0]-y[0]});var q={n:l.length,v1:0,v2:0,p:0,z:0,m:0,run:0},r=0;"
-            "l.forEach(function(t){q.v1+=t[1];q.v2+=t[2];if(t[1]>0.005){q.p++;r=0}else if(t[1]<-0.005){q.m++;r++;if(r>q.run)q.run=r}else{q.z++;r=0}});"
+            "function stat(l){l=l.slice().sort(function(x,y){return x[0]-y[0]});var q={n:l.length,v1:0,v2:0,p:0,z:0,m:0,run:0,dd:0},r=0,pk=0;"
+            "l.forEach(function(t){q.v1+=t[1];q.v2+=t[2];if(q.v1>pk)pk=q.v1;if(pk-q.v1>q.dd)q.dd=pk-q.v1;if(t[1]>0.005){q.p++;r=0}else if(t[1]<-0.005){q.m++;r++;if(r>q.run)q.run=r}else{q.z++;r=0}});"
             "q.win=q.n?Math.round(100*q.p/q.n):null;return q}"
             "function money(q,v){if(!q.n)return'<b>—</b>';var x=q[v];return'<b class=\"'+(x>0.005?'pos':x<-0.005?'neg':'')+'\">'+(x<0?'-':'+')+Math.abs(x).toFixed(1).replace('.',',')+' R</b>'}"
+            "function drop(q){return q.n?(q.dd>0.005?'<b class=\"neg\">-'+q.dd.toFixed(1).replace('.',',')+' R</b>':'<b>0 R</b>'):'<b>—</b>'}"
             "function pct(q){return q.win===null?'—':q.win+'%'}"
             "function sets(s){var g=rng(),t=s.t.filter(function(x){return x[0]>=g[0]&&x[0]<g[1]}),o=[['Все сделки',stat(t)]];"
             "if(s.f)[['С фильтром RSI',1],['С дивергенцией',2],['RSI и дивергенция вместе',3]].forEach(function(e){o.push([e[0],stat(t.filter(function(x){return(x[3]&e[1])==e[1]}))])});return o}"
@@ -1081,9 +1082,9 @@ def home(a):
           "function draw(){var op={};[].forEach.call(document.querySelectorAll('details.st'),function(x){if(x.open)op[x.id]=1});"
           "$('rows').innerHTML=D.S.map(function(s){var nm='<span class=\"nm\"><b>'+s.w+'</b><small>'+s.n+'</small></span>';"
           "if(!s.t)return'<div class=\"st\"><div class=\"hd\">'+nm+'<span class=\"x\">нет данных</span></div></div>';var ss=sets(s),q=ss[0][1];"
-          "return'<details class=\"st\" id=\"s_'+s.k+'\"'+(op['s_'+s.k]?' open':'')+'><summary class=\"hd\">'+nm+'<span>'+money(q,'v1')+'</span><span>'+money(q,'v2')+'</span><span>'+pct(q)+'</span><span class=\"w\">'+(q.n?q.run:'—')+'</span><span>'+q.n+'</span></summary>'"
-          "+'<div class=\"bd\"><table class=\"in\"><tr><th>Какие сделки</th><th>Сделок</th><th>Вар. №1</th><th>Вар. №2</th><th>Win rate</th><th>Стопов подряд</th><th>Плюс / ноль / минус</th></tr>'"
-          "+ss.map(function(e){var x=e[1];return'<tr><td>'+e[0]+'</td><td>'+x.n+'</td><td>'+money(x,'v1')+'</td><td>'+money(x,'v2')+'</td><td>'+pct(x)+'</td><td>'+(x.n?x.run:'—')+'</td><td>'+(x.n?x.p+' / '+x.z+' / '+x.m:'—')+'</td></tr>'}).join('')"
+          "return'<details class=\"st\" id=\"s_'+s.k+'\"'+(op['s_'+s.k]?' open':'')+'><summary class=\"hd\">'+nm+'<span>'+money(q,'v1')+'</span><span>'+money(q,'v2')+'</span><span>'+pct(q)+'</span><span>'+drop(q)+'</span><span>'+q.n+'</span></summary>'"
+          "+'<div class=\"bd\"><table class=\"in\"><tr><th>Какие сделки</th><th>Сделок</th><th>Вар. №1</th><th>Вар. №2</th><th>Win rate</th><th>Макс. просадка</th><th>Плюс / ноль / минус</th></tr>'"
+          "+ss.map(function(e){var x=e[1];return'<tr><td>'+e[0]+'</td><td>'+x.n+'</td><td>'+money(x,'v1')+'</td><td>'+money(x,'v2')+'</td><td>'+pct(x)+'</td><td>'+drop(x)+'</td><td>'+(x.n?x.p+' / '+x.z+' / '+x.m:'—')+'</td></tr>'}).join('')"
           "+'</table><p class=\"more\"><span>В работе сейчас: '+s.o+'</span><a href=\"'+s.h+'\">Открыть стратегию →</a></p></div></details>'}).join('')}"
           "var tg=$('tg');tg.onclick=function(){var d=[].slice.call(document.querySelectorAll('details.st')),o=d.some(function(x){return !x.open});d.forEach(function(x){x.open=o});tg.textContent=o?'Свернуть все':'Раскрыть все'};"
           "per();draw();")
@@ -1091,10 +1092,10 @@ def home(a):
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — сводка</title><style>%s%s</style></head><body>' % (CSS, css),
             '<header>%s<h1>Монитор волн ETH · сводка стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('home'), ts(now)),
             bar, '<button id="tg" class="tg">Раскрыть все</button>',
-            '<article class="card plain sm"><div class="hd lg"><span>Стратегия</span><span>Вар. №1</span><span>Вар. №2</span><span>Win rate</span><span class="w">Стопов подряд</span><span>Сделок</span><span></span></div>',
+            '<article class="card plain sm"><div class="hd lg"><span>Стратегия</span><span>Вар. №1</span><span>Вар. №2</span><span>Win rate</span><span>Макс. просадка</span><span>Сделок</span><span></span></div>',
             '<div id="rows"></div></article>',
             '<p class="note">Период выбирается кнопками сверху: считаются сделки, закрывшиеся в выбранные даты. Нажмите на строку — раскроется разбивка: те же показатели для всех сделок, для сделок с фильтром RSI, с дивергенцией и с обоими фильтрами сразу. Кнопка «Открыть стратегию» ведёт на её страницу. Итог — по закрытым сделкам.</p>'
-            '<p class="note">Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. Win rate — доля закрытых сделок, закончившихся в плюс (по варианту №1); безубыток плюсом не считается. «Стопов подряд» — самая длинная непрерывная серия убыточных сделок (максимальная просадка); безубыток серию прерывает. Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>'
+            '<p class="note">Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. Win rate — доля закрытых сделок, закончившихся в плюс (по варианту №1); безубыток плюсом не считается. «Макс. просадка» — самое большое падение депозита от достигнутого пика до следующего дна за выбранный период, в R (по варианту №1, сделки в порядке закрытия; отсчёт начинается с начала периода). Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>'
             '<p class="note">Фильтр RSI: RSI 21 на 15-минутках в момент входа выше 45 для лонга (ниже 55 для шорта) — то есть коррекция не сломала силу движения на старшем таймфрейме. Эти значения подобраны перебором 768 вариантов на уже закрытых сделках, поэтому на прошлом они выглядят лучше, чем будут на новых сделках. Дивергенция: RSI 9 на трёхминутках, на крайней точке коррекции (от конца пятёрки до входа) RSI уже лучше, чем на более раннем её минимуме (для шорта — максимуме). Значения тоже подобраны перебором (1296 вариантов) на закрытых сделках; результат неустойчивый — на 1m и 5m то же правило даёт минус.</p>',
             '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer><script>%s</script></body></html>' % js]
     os.makedirs(a.out, exist_ok=True)
@@ -1104,14 +1105,14 @@ def home(a):
 
     # «Рейтинг» (owner, 27 Dec 2026): every strategy with every setting (all trades / RSI filter / divergence / both), from the
     # best to the worst by the total of variant №1 for the chosen period; every line opens its strategy.
-    css2 = ('.rk{display:grid;grid-template-columns:34px minmax(0,1fr) 92px 92px 74px 74px 70px;gap:0 6px;align-items:center;padding:12px 14px;text-align:right;border-top:1px solid var(--line);color:inherit;text-decoration:none}'
+    css2 = ('.rk{display:grid;grid-template-columns:34px minmax(0,1fr) 92px 92px 74px 92px 70px;gap:0 6px;align-items:center;padding:12px 14px;text-align:right;border-top:1px solid var(--line);color:inherit;text-decoration:none}'
             'a.rk:hover{background:var(--bg)}.rk .nm{text-align:left}.rk .no{text-align:left;color:var(--mut);font-weight:700}.rk b{font-size:16px}.rk .nm b{font-size:15px}'
             '.rk .nm i{font-style:normal;color:var(--acc,#2962ff)}.rk.lg{border-top:0;font-size:12px;color:var(--mut);font-weight:600}.rk.lg span{line-height:1.2}'
-            '@media(max-width:640px){.rk{grid-template-columns:22px minmax(0,1fr) 58px 58px 38px 28px;gap:0 4px;padding:11px 8px}.rk .w{display:none}.rk b{font-size:14px}.rk .nm b{font-size:13px}.rk.lg{font-size:10px}}')
-    hdr = '<div class="rk lg"><span>№</span><span class="nm">Стратегия и настройка</span><span>Вар. №1</span><span>Вар. №2</span><span>Win rate</span><span class="w">Стопов подряд</span><span>Сделок</span></div>'
+            '@media(max-width:640px){.rk{grid-template-columns:20px repeat(5,minmax(0,1fr));gap:5px 4px;padding:11px 8px}.rk .nm{grid-column:2/-1}.rk>span:nth-child(3){grid-column:2}.rk b{font-size:14px}.rk .nm b{font-size:13px}.rk.lg{font-size:10px}}')
+    hdr = '<div class="rk lg"><span>№</span><span class="nm">Стратегия и настройка</span><span>Вар. №1</span><span>Вар. №2</span><span>Win rate</span><span>Макс. просадка</span><span>Сделок</span></div>'
     js2 = (core +
            "function line(i,r){var s=r[0],t=r[1],x=r[2];return'<a class=\"rk\" href=\"../'+s.h+'\"><span class=\"no\">'+i+'</span><span class=\"nm\"><b>'+s.w+' · <i>'+(t.slice(0,3)=='RSI'?t:t.charAt(0).toLowerCase()+t.slice(1))+'</i></b><small>'+s.n+'</small></span>"
-           "<span>'+money(x,'v1')+'</span><span>'+money(x,'v2')+'</span><span>'+pct(x)+'</span><span class=\"w\">'+x.run+'</span><span>'+x.n+'</span></a>'}"
+           "<span>'+money(x,'v1')+'</span><span>'+money(x,'v2')+'</span><span>'+pct(x)+'</span><span>'+drop(x)+'</span><span>'+x.n+'</span></a>'}"
            "function draw(){var all=[];D.S.forEach(function(s){if(s.t)sets(s).forEach(function(e){all.push([s,e[0],e[1]])})});"
            "var by=function(a,b){return b[2].v1-a[2].v1||b[2].v2-a[2].v2},no='<p class=\"empty\" style=\"padding:14px\">За этот период таких нет.</p>';"
            "var g=all.filter(function(r){return r[2].n>=D.min}).sort(by),f=all.filter(function(r){return r[2].n>0&&r[2].n<D.min}).sort(by);"
@@ -1123,7 +1124,7 @@ def home(a):
             bar, '<article class="card plain sm">' + hdr + '<div id="good"></div></article>',
             '<h2>Мало сделок — в рейтинг не входят</h2><article class="card plain sm">' + hdr + '<div id="few"></div></article>',
             '<p class="note">От лучшей к худшей по итогу варианта №1 на сделках, закрытых за выбранный период. Каждая строка — стратегия с одной настройкой: все сделки, с фильтром RSI, с дивергенцией или с обоими фильтрами. Нажмите на строку, чтобы открыть стратегию. Наборы, где закрытых сделок меньше %d, вынесены вниз: по ним судить рано.</p>' % MINN,
-            '<p class="note">Фильтр RSI: RSI 21 на 15-минутках в момент входа выше 45 для лонга (ниже 55 для шорта); значения подобраны на прошлых сделках. Дивергенция: RSI 9 на трёхминутках (подобрано на прошлых сделках, неустойчиво). Win rate — доля сделок в плюс; «стопов подряд» — самая длинная серия стопов. Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>',
+            '<p class="note">Фильтр RSI: RSI 21 на 15-минутках в момент входа выше 45 для лонга (ниже 55 для шорта); значения подобраны на прошлых сделках. Дивергенция: RSI 9 на трёхминутках (подобрано на прошлых сделках, неустойчиво). Win rate — доля сделок в плюс; «макс. просадка» — самое большое падение депозита от пика за выбранный период (по варианту №1). Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>',
             '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer><script>%s</script></body></html>' % js2]
     a2 = argparse.Namespace(**vars(a)); a2.who = 'top'; a2.out = os.path.join(a.out, 'top')
     os.makedirs(a2.out, exist_ok=True)
