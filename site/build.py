@@ -350,7 +350,7 @@ def plan_rows(rec, price=None):
     return o
 
 
-def block(rec, price=None, img='img/'):
+def block(rec, price=None, img='img/', extra=''):
     sc = rec['snap']; ttl = sc.get('title') or sc['id']
     head = esc(ttl)
     if rec['status'] == 'done' and rec.get('sim'):   # owner, 26 Dec 2026: a closed trade must say at once how it ended (the plan's
@@ -361,6 +361,8 @@ def block(rec, price=None, img='img/'):
         head = '<span style="color:var(--%s)">%s</span>%s <small style="font-weight:400;color:var(--mut)">· план: %s</small>' % (
             'up' if v > 0.005 else 'dn' if v < -0.005 else 'mut', res, (' · ' + how) if how else '', esc(ttl))
     o = ['<article class="card %s">' % rec['dir'], '<h3><span class="tag">%s</span> %s</h3>' % (side(rec), head)]
+    if extra:
+        o.append(extra)
     if rec.get('pic'):                               # owner: the chart first, the numbers after it
         o.append('<a class="pic" href="%s%s.png?v=%d"><img loading="lazy" src="%s%s.png?v=%d" alt="%s"></a>' % (img, rec['key'], rec['last_seen'] // 60000, img, rec['key'], rec['last_seen'] // 60000, esc(ttl)))
     if rec.get('_c2txt'):
@@ -405,7 +407,9 @@ ul{padding-left:20px;margin:0}li{margin:0 0 6px}.big{display:flex;gap:12px;flex-
 .dot{width:12px;height:12px;border-radius:50%;background:var(--up);flex:none;box-shadow:0 0 0 4px rgba(8,153,129,.18)}.hl.s1>summary .dot,.dot.s1{background:#f5a623;box-shadow:0 0 0 4px rgba(245,166,35,.2)}.hl.s2>summary .dot,.dot.s2{background:var(--dn);box-shadow:0 0 0 4px rgba(242,54,69,.2)}
 .hl small{font-weight:400;color:var(--mut)}.hl table{margin:0;font-size:14px}.hl td{padding:6px 14px}.hl td:first-child{white-space:nowrap}.hl .dot{display:inline-block;width:9px;height:9px;box-shadow:none;margin-right:8px}
 .who{display:flex;gap:6px;margin:0 0 12px}.who a{font-weight:700;text-decoration:none;color:var(--mut);padding:7px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card)}.who a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.pic{display:block;margin:0 0 14px}.empty{color:var(--mut);padding:20px 0}.scroll{overflow-x:auto}
+.pic{display:block;margin:0 0 14px}
+.ind{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.ind div{flex:1 1 260px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:12px;padding:10px 14px}.ind span{display:block;color:var(--mut);font-size:13px}.ind b{font-size:20px}.ind i{font-style:normal;font-weight:700}.ind .ok{color:var(--up)}.ind .no{color:var(--dn)}.ind .off{opacity:.55;border-left-color:var(--line)}
+.chips{margin:0 0 10px}.chip{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid var(--line);margin:0 6px 4px 0}.chip.ok{color:var(--up);border-color:var(--up)}.chip.no{color:var(--dn);border-color:var(--dn)}.chip.dim{opacity:.5;font-weight:500}.empty{color:var(--mut);padding:20px 0}.scroll{overflow-x:auto}
 """
 
 JS = """
@@ -1010,18 +1014,18 @@ def filters(r, k, rs, k15=(), rs15=None, k3=(), rs3=None):
     kd, rd, sd = (k3, rs3, 3 * M1) if rs3 else (k, rs, M5)
     wd = [c for c in kd if t0 <= c[0] and c[0] + sd <= e and c[0] in rd]
     j = min(range(len(wd)), key=lambda i: ext(wd[i]) * sg) if wd else 0   # the candle with the extreme of the correction
-    div = False
+    div = False; dv = [None, round(rd[wd[j][0]], 1) if wd else None]   # RSI at the earlier swing and at the extreme of the correction
     for i in range(1, j - 2):                                  # an earlier swing, at least 3 candles before the extreme
         if ext(wd[i]) * sg <= ext(wd[i - 1]) * sg and ext(wd[i]) * sg <= ext(wd[i + 1]) * sg and (rd[wd[j][0]] - rd[wd[i][0]]) * sg > 0:
-            div = True; break
+            div = True; dv[0] = round(rd[wd[i][0]], 1); break
     # RSI filter, second version (owner, 27 Dec: «покрути варианты и найди лучшее значение»): of 768 variants tried on the
     # closed trades of all pages (1m/5m/15m/1h, RSI 7/9/14/21, the extreme of the correction or the moment of entry, each
     # threshold both ways) the best was: RSI 21 on 15m at the last closed candle before the entry is above 45 for a long
     # (below 55 for a short), i.e. the correction has NOT broken the momentum of the higher timeframe. Fitted to the past.
     b = [c for c in k15 if c[0] + 15 * M1 <= e and c[0] in rs15][-1:] if rs15 else []
     if not b:
-        return {'rsi': (worst <= 30) if sg > 0 else (worst >= 70), 'div': div}
-    return {'rsi': (rs15[b[0][0]] > 45) if sg > 0 else (rs15[b[0][0]] < 55), 'div': div}
+        return {'rsi': (worst <= 30) if sg > 0 else (worst >= 70), 'div': div, 'rv': None, 'dv': dv}
+    return {'rsi': (rs15[b[0][0]] > 45) if sg > 0 else (rs15[b[0][0]] < 55), 'div': div, 'rv': round(rs15[b[0][0]], 1), 'dv': dv}
 
 
 FTEXT = {
@@ -1074,12 +1078,43 @@ def home(a):
 
     def flags(base, r):
         key = '%s:%s:%s' % (base, r.get('key'), (r.get('sim') or {}).get('entry_t'))
-        if key not in fc:
+        if not isinstance(fc.get(key), dict):
             f = filters(r, k5, rs, k15, rs15, k3, rs3) if k5 else None
-            if f is None:
+            if f is not None and (key not in fc or f.get('rv') is not None):
+                fc[key] = {'m': (1 if f['rsi'] else 0) + (2 if f['div'] else 0), 'r': f.get('rv'), 'd': f.get('dv')}
+            elif key in fc:
+                fc[key] = {'m': fc[key], 'r': None, 'd': None}
+            else:
                 return None
-            fc[key] = (1 if f['rsi'] else 0) + (2 if f['div'] else 0)
         return fc[key]
+
+    # Owner, 1 Jan 2027: «в админке, чтобы в стратегии были окошки или индикаторы фильтров со значениями своими, чтобы я
+    # визуально тоже мог на них ориентироваться»: a box with the indicators now at the top of a strategy page, and the
+    # values at the entry in every trade card. A filter the strategy does not use is shown dimmed, for reference only.
+    cur15 = rs15[max(rs15)] if rs15 else None; cur3 = rs3[max(rs3)] if rs3 else None
+    fnum = lambda v: '—' if v is None else num(v, 1)
+
+    def box(mask):
+        t = lambda on, ttl, val, sub: '<div class="%s"><span>%s · %s</span><b>%s</b><span>%s</span></div>' % ('' if on else 'off', ttl, 'в правилах стратегии' if on else 'не используется, для справки', val, sub)
+        ok = lambda c: '<i class="ok">проходит ✓</i>' if c else '<i class="no">не проходит ✗</i>'
+        rsub = 'нет данных' if cur15 is None else 'лонг (нужно выше 45): %s · шорт (нужно ниже 55): %s' % (ok(cur15 > 45), ok(cur15 < 55))
+        return ('<div class="ind">' + t(mask & 1, 'Фильтр RSI', 'RSI 21 · 15m сейчас: ' + fnum(cur15), rsub)
+                + t(mask & 2, 'Дивергенция', 'RSI 9 · 3m сейчас: ' + fnum(cur3), 'проверяется на коррекции перед входом: RSI на её крайней точке должен быть лучше, чем на более раннем минимуме (максимуме)') + '</div>')
+
+    def chip(base, mask, r):
+        c = lambda cls, on, txt: '<span class="chip %s%s">%s</span>' % (cls, '' if on else ' dim', txt)
+        if r['status'] == 'potential' and cur15 is not None:
+            good = cur15 > 45 if r['dir'] == 'long' else cur15 < 55
+            return '<p class="chips">' + c('ok' if good else 'no', mask & 1, 'RSI 15m сейчас %s — вход %s' % (fnum(cur15), 'прошёл бы ✓' if good else 'не прошёл бы ✗')) + '</p>'
+        if r['status'] not in ('in_trade', 'done') or not r.get('sim'):
+            return ''
+        f = flags(base, r)
+        if f is None:
+            return ''
+        o = c('ok' if f['m'] & 1 else 'no', mask & 1, 'RSI 15m при входе %s %s' % (fnum(f.get('r')), '✓' if f['m'] & 1 else '✗'))
+        d = f.get('d') or [None, None]
+        o += c('ok' if f['m'] & 2 else 'no', mask & 2, ('Дивергенция есть ✓' + (' (RSI 3m: %s → %s)' % (fnum(d[0]), fnum(d[1])) if d[0] is not None else '')) if f['m'] & 2 else 'Дивергенции нет')
+        return '<p class="chips">' + o + '</p>'
     try:
         d = mon.call({'a': 'get'})
         d = d if d.get('ok') and d.get('state') else None
@@ -1095,7 +1130,7 @@ def home(a):
             for r in (tight_view(x) for x in arch[base]):
                 if mask and r['status'] in ('in_trade', 'done') and r.get('sim'):
                     f = flags(base, r)
-                    if f is None or (f & mask) != mask:
+                    if f is None or (f['m'] & mask) != mask:
                         cut += 1; continue
                 recs.append(r)
         except Exception as ex:
@@ -1110,7 +1145,8 @@ def home(a):
                     raise RuntimeError('no state')
                 os.makedirs(a3.out, exist_ok=True)
                 json.dump(recs, open(os.path.join(a3.out, 'setups.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
-                render(a3, d, now, recs, [], view=view_parts(base, mask, cut))
+                vw = view_parts(base, mask, cut); vw['box'] = box(mask); vw['chip'] = lambda r, base=base, mask=mask: chip(base, mask, r)
+                render(a3, d, now, recs, [], view=vw)
             except Exception as ex:
                 print(k, 'page failed', type(ex).__name__, ex)
                 shutil.rmtree(a3.out, ignore_errors=True)
@@ -1310,7 +1346,7 @@ def render(a, d, now, recs, rej, view=None):
     by = lambda s: sorted([r for r in recs if r['status'] == s], key=lambda r: -r.get('closed_at', r.get('last_seen', 0)))
     work, pot, noe, done = by('in_trade'), by('potential'), by('no_entry'), sorted(by('done'), key=lambda r: -r['sim']['closed'])
     img = view['img'] if view else '../img/' if a.who in ('c2', 'claude') else 'img/'
-    cards = lambda lst, empty: '\n'.join(block(r, price, img) for r in lst) if lst else '<p class="empty">%s</p>' % empty
+    cards = lambda lst, empty: '\n'.join(block(r, price, img, view['chip'](r) if view else '') for r in lst) if lst else '<p class="empty">%s</p>' % empty
 
     w = cards(work, 'Сейчас сетапов в работе нет.')
     w += '<h2>Последние записи монитора</h2><article class="card plain"><ul>' + ''.join('<li>%s</li>' % esc(j) for j in (st.get('journal') or [])[-5:][::-1]) + '</ul></article>'
@@ -1349,7 +1385,7 @@ def render(a, d, now, recs, rej, view=None):
     hbox = ('<details id="hl" class="hl s%d" data-t="%d" data-s="%d"><summary><span class="dot"></span><span id="hlt">%s</span><small id="hla"></small></summary><table>' % (
         worst, now, worst, 'Все системы работают' if worst == 0 else 'Есть замечание' if worst == 1 else 'Есть сбой')
             + ''.join('<tr><td><span class="dot s%d"></span>%s</td><td>%s</td></tr>' % (lv, esc(n), esc(t)) for n, lv, t in hc)
-            + '<tr><td><span id="sited" class="dot"></span>Сайт</td><td id="site"></td></tr></table></details>')
+            + '<tr><td><span id="sited" class="dot"></span>Сайт</td><td id="site"></td></tr></table></details>') + (view['box'] if view else '')
     tabs = [('work', 'В работе', len(work), w), ('pot', 'Потенциальные', len(pot), cards(pot, 'Сейчас потенциальных сетапов нет.')),
             ('noe', 'Без входа', len(noe), cards(noe, 'Пока таких нет.')), ('done', 'Отработали', len(done), cards(done, 'Закрытых сделок пока нет.')),
             ('stats', 'Статистика', None, s)]
