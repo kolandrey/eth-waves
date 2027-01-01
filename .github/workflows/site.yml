@@ -39,7 +39,7 @@ jobs:
         run: |
           if [ -z "$WATCHER_URL" ]; then echo "secret WATCHER_URL is not set yet: nothing to do"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           python site/build.py --prev prev --out out --who claude
-      - name: Build the Claude No 2 page (the same setups as Claude No 1, filtered by two extra conditions; a failure here must not stop the other pages)
+      - name: Build the Alpha No 2 page (the same setups as Alpha No 1, filtered by two extra conditions; a failure here must not stop the other pages)
         if: steps.build.outputs.skip != '1'
         env:
           WATCHER_URL: ${{ secrets.WATCHER_URL }}
@@ -48,9 +48,9 @@ jobs:
             rm -rf out/c2 && mv out_c2 out/c2
           else
             rm -rf out_c2 out/c2
-            if [ -f prev/c2/index.html ]; then cp -r prev/c2 out/c2; echo "Claude No 2 page: build failed, the previous one is kept"; fi
+            if [ -f prev/c2/index.html ]; then cp -r prev/c2 out/c2; echo "Alpha No 2 page: build failed, the previous one is kept"; fi
           fi
-      - name: Build the Claude No 3 page (limit order at 0.618 of every finished five of Claude No 1; a failure here must not stop the other pages)
+      - name: Build the Alpha No 3 page (limit order at 0.618 of every finished five of Alpha No 1; a failure here must not stop the other pages)
         if: steps.build.outputs.skip != '1'
         env:
           WATCHER_URL: ${{ secrets.WATCHER_URL }}
@@ -59,9 +59,9 @@ jobs:
             rm -rf out/c3 && mv out_c3 out/c3
           else
             rm -rf out_c3 out/c3
-            if [ -f prev/c3/index.html ]; then cp -r prev/c3 out/c3; echo "Claude No 3 page: build failed, the previous one is kept"; fi
+            if [ -f prev/c3/index.html ]; then cp -r prev/c3 out/c3; echo "Alpha No 3 page: build failed, the previous one is kept"; fi
           fi
-      - name: Build the Claude No 4 page (entry on the test of the broken trendline; a failure here must not stop the other pages)
+      - name: Build the Alpha No 4 page (entry on the test of the broken trendline; a failure here must not stop the other pages)
         if: steps.build.outputs.skip != '1'
         env:
           WATCHER_URL: ${{ secrets.WATCHER_URL }}
@@ -70,9 +70,9 @@ jobs:
             rm -rf out/c4 && mv out_c4 out/c4
           else
             rm -rf out_c4 out/c4
-            if [ -f prev/c4/index.html ]; then cp -r prev/c4 out/c4; echo "Claude No 4 page: build failed, the previous one is kept"; fi
+            if [ -f prev/c4/index.html ]; then cp -r prev/c4 out/c4; echo "Alpha No 4 page: build failed, the previous one is kept"; fi
           fi
-      - name: Build the Claude No 5 page (No 3 on impulse fives only; a failure here must not stop the other pages)
+      - name: Build the Alpha No 5 page (No 3 on impulse fives only; a failure here must not stop the other pages)
         if: steps.build.outputs.skip != '1'
         env:
           WATCHER_URL: ${{ secrets.WATCHER_URL }}
@@ -81,9 +81,9 @@ jobs:
             rm -rf out/c5 && mv out_c5 out/c5
           else
             rm -rf out_c5 out/c5
-            if [ -f prev/c5/index.html ]; then cp -r prev/c5 out/c5; echo "Claude No 5 page: build failed, the previous one is kept"; fi
+            if [ -f prev/c5/index.html ]; then cp -r prev/c5 out/c5; echo "Alpha No 5 page: build failed, the previous one is kept"; fi
           fi
-      - name: Build the Claude No 6 page (entry at once on the break of the trendline; a failure here must not stop the other pages)
+      - name: Build the Alpha No 6 page (entry at once on the break of the trendline; a failure here must not stop the other pages)
         if: steps.build.outputs.skip != '1'
         env:
           WATCHER_URL: ${{ secrets.WATCHER_URL }}
@@ -92,9 +92,9 @@ jobs:
             rm -rf out/c6 && mv out_c6 out/c6
           else
             rm -rf out_c6 out/c6
-            if [ -f prev/c6/index.html ]; then cp -r prev/c6 out/c6; echo "Claude No 6 page: build failed, the previous one is kept"; fi
+            if [ -f prev/c6/index.html ]; then cp -r prev/c6 out/c6; echo "Alpha No 6 page: build failed, the previous one is kept"; fi
           fi
-      - name: Build the Claude No 7 page (limit at the extreme of wave 1, stop behind wave 2; a failure here must not stop the other pages)
+      - name: Build the Alpha No 7 page (limit at the extreme of wave 1, stop behind wave 2; a failure here must not stop the other pages)
         if: steps.build.outputs.skip != '1'
         env:
           WATCHER_URL: ${{ secrets.WATCHER_URL }}
@@ -103,9 +103,9 @@ jobs:
             rm -rf out/c7 && mv out_c7 out/c7
           else
             rm -rf out_c7 out/c7
-            if [ -f prev/c7/index.html ]; then cp -r prev/c7 out/c7; echo "Claude No 7 page: build failed, the previous one is kept"; fi
+            if [ -f prev/c7/index.html ]; then cp -r prev/c7 out/c7; echo "Alpha No 7 page: build failed, the previous one is kept"; fi
           fi
-      - name: Build the Claude No 8 page (limit at 0.5 of the five; a failure here must not stop the other pages)
+      - name: Build the Alpha No 8 page (limit at 0.5 of the five; a failure here must not stop the other pages)
         if: steps.build.outputs.skip != '1'
         env:
           WATCHER_URL: ${{ secrets.WATCHER_URL }}
@@ -114,9 +114,9 @@ jobs:
             rm -rf out/c8 && mv out_c8 out/c8
           else
             rm -rf out_c8 out/c8
-            if [ -f prev/c8/index.html ]; then cp -r prev/c8 out/c8; echo "Claude No 8 page: build failed, the previous one is kept"; fi
+            if [ -f prev/c8/index.html ]; then cp -r prev/c8 out/c8; echo "Alpha No 8 page: build failed, the previous one is kept"; fi
           fi
-      - name: Build the Claude No 9 page (limit at 0.786 of the five; a failure here must not stop the other pages)
+      - name: Build the Alpha No 9 page (limit at 0.786 of the five; a failure here must not stop the other pages)
         if: steps.build.outputs.skip != '1'
         env:
           WATCHER_URL: ${{ secrets.WATCHER_URL }}
@@ -125,7 +125,7 @@ jobs:
             rm -rf out/c9 && mv out_c9 out/c9
           else
             rm -rf out_c9 out/c9
-            if [ -f prev/c9/index.html ]; then cp -r prev/c9 out/c9; echo "Claude No 9 page: build failed, the previous one is kept"; fi
+            if [ -f prev/c9/index.html ]; then cp -r prev/c9 out/c9; echo "Alpha No 9 page: build failed, the previous one is kept"; fi
           fi
       - name: Build the GPT page (its state is a file in its private repository; a failure here must not stop the Claude page)
         if: steps.build.outputs.skip != '1'
@@ -144,25 +144,19 @@ jobs:
             if [ -f prev/gpt/setups.json ]; then cp -r prev/gpt out/gpt; echo "GPT page: build failed, the previous one is kept";
             else python site/build.py --out out/gpt --who gpt --placeholder; fi
           fi
-      - name: Build the lab page (reads Claude's finished archive and the lab's own storage; a failure here must not stop the other pages)
+      - name: Keep the closed lab's last archive (the lab was closed on 1 Jan 2027; its page is no longer built, the file stays for readers of the address)
         if: steps.build.outputs.skip != '1'
-        env:
-          WATCHER_URL: ${{ secrets.WATCHER_URL }}
         run: |
-          if python site/build.py --base out --prev prev/lab --out out_lab --who lab; then
-            rm -rf out/lab && mv out_lab out/lab
-          else
-            rm -rf out_lab out/lab
-            if [ -f prev/lab/index.html ]; then cp -r prev/lab out/lab; echo "lab page: build failed, the previous one is kept";
-            else python site/build.py --out out/lab --who lab --placeholder; fi
-          fi
-      - name: Build the summary page (the first page of the site; if it fails, the root page sends the visitor to Claude No 1)
+          rm -rf out/lab
+          if [ -f prev/lab/setups.json ]; then mkdir -p out/lab && cp prev/lab/setups.json out/lab/setups.json; fi
+
+      - name: Build the summary page (the first page of the site; if it fails, the root page sends the visitor to Alpha No 1)
         if: steps.build.outputs.skip != '1'
         env:
           WATCHER_URL: ${{ secrets.WATCHER_URL }}
         run: |
           if ! python site/build.py --base out --out out --who home; then
-            echo '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=c1/"><a href="c1/">Claude No 1</a>' > out/index.html
+            echo '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=c1/"><a href="c1/">Alpha No 1</a>' > out/index.html
           fi
       - name: Publish to branch gh-pages (one commit, replaced every time)
         if: steps.build.outputs.skip != '1'

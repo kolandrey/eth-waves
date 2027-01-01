@@ -260,7 +260,7 @@ APP_HEAD = ('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-
 
 
 def page_dir(a):
-    """Where the page itself goes. Claude № 1 keeps its archive and pictures in the root of the site (the other pages read
+    """Where the page itself goes. Alpha #1 keeps its archive and pictures in the root of the site (the other pages read
     them there), but its page is in c1/, because the root page is the summary table."""
     d = os.path.join(a.out, 'c1') if a.who == 'claude' else a.out
     os.makedirs(d, exist_ok=True)
@@ -412,13 +412,13 @@ tick();setInterval(tick,30000);
 """
 
 
-WHO = {'home': 'Сводка', 'top': 'Рейтинг', 'claude': 'Claude № 1', 'c2': 'Claude № 2', 'c3': 'Claude № 3', 'c4': 'Claude № 4', 'c5': 'Claude № 5', 'c6': 'Claude № 6', 'c7': 'Claude № 7', 'c8': 'Claude № 8', 'c9': 'Claude № 9', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+WHO = {'home': 'Сводка', 'top': 'Рейтинг', 'claude': 'Alpha #1', 'c2': 'Alpha #2', 'c3': 'Alpha #3', 'c4': 'Alpha #4', 'c5': 'Alpha #5', 'c6': 'Alpha #6', 'c7': 'Alpha #7', 'c8': 'Alpha #8', 'c9': 'Alpha #9', 'gpt': 'GPT', 'lab': 'Лаборатория'}
 # owner, 26 Dec 2026: the page header carries a short name of the strategy ("слом наклонки", "лимитка на 0,618"),
 # so that he remembers which page is which
 NAME = {'claude': 'Слом волны C', 'c2': 'Слом волны C + откат 5-3-5', 'c3': 'Лимитка на 0,618', 'c4': 'Пробитие наклонки и тест',
         'c5': 'Лимитка на 0,618, только импульс', 'c6': 'Пробой наклонки', 'c7': 'Тест волны 1, только импульс', 'c8': 'Лимитка на 0,5', 'c9': 'Лимитка на 0,786'}
 SUB = {'home': '', 'top': 'top/', 'claude': 'c1/', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'c6': 'c6/', 'c7': 'c7/', 'c8': 'c8/', 'c9': 'c9/', 'gpt': 'gpt/', 'lab': 'lab/'}
-SHOWN = ('home', 'top', 'claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'lab')   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
+SHOWN = ('home', 'top', 'claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9')   # owner, 1 Jan 2027: the lab is closed («закрывай проект лаборатория и всё что связанно с ним»);   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
 
 
 def switch(who):
@@ -435,7 +435,7 @@ def placeholder(a):
             '<header>%s<h1>Монитор волн ETH · %s</h1><p class="stamp">Проверено %s (UTC+1)</p></header>' % (switch(a.who), WHO[a.who], ts(now_ms())),
             '<main><article class="card plain"><h3>Этот монитор ещё не подключён</h3><p class="lead">Когда монитор %s заработает и его сторож будет подключён к сайту, здесь появятся его сетапы, картинки и статистика — в том же виде, что и у Claude.</p></article></main>' % WHO[a.who],
             '</body></html>']
-    open(os.path.join(page_dir(a), 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
+    open(os.path.join(page_dir(a), 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page).replace('Claude \u2116 ', 'Alpha #'))
     app_files(a)
     print('placeholder page for', a.who)
 
@@ -515,7 +515,7 @@ def lab_tabs(a, lab, recs, now):
 
     since = lambda lst, st: [r for r in lst if r['status'] == st and r.get('sim') and r['sim'].get('entry_t', 0) >= t0]
     s = '<p class="note">Две группы: основной монитор и лаборатория. Обе сами ищут сетапы на одном графике. Считаются сделки со входом после %s — с этого времени лаборатория ищет сама.</p><div class="big">' % esc(lab.get('search_started') or 'старта поиска (ещё не начался)')
-    for nm, lst in (('Claude № 1', main), ('Лаборатория', recs)):
+    for nm, lst in (('Alpha #1', main), ('Лаборатория', recs)):
         v = [R(r) for r in since(lst, 'done')]
         s += '<div><span>%s · вариант №1</span><b class="%s">%s</b><span>%d закрыто · плюс %d, ноль %d, минус %d · в работе %d</span></div>' % (
             nm, 'pos' if sum(v) > 0 else 'neg' if sum(v) < 0 else '', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v), len(since(lst, 'in_trade')))
@@ -525,7 +525,7 @@ def lab_tabs(a, lab, recs, now):
         for r in since(lst, 'done'):
             days.setdefault(ts(r['sim']['closed'], '%d.%m'), [[], []])[i].append(R(r))
     if days:
-        s += '<h2>По дням</h2><article class="card plain scroll"><table><tr><th>День</th><th>Claude № 1</th><th>Лаборатория</th></tr>' + ''.join(
+        s += '<h2>По дням</h2><article class="card plain scroll"><table><tr><th>День</th><th>Alpha #1</th><th>Лаборатория</th></tr>' + ''.join(
             '<tr><td>%s</td><td>%s · %d сделок</td><td>%s · %d сделок</td></tr>' % (dk, rr(sum(v[0])), len(v[0]), rr(sum(v[1])), len(v[1])) for dk, v in sorted(days.items(), reverse=True)) + '</table></article>'
     for nm, lst in (('Сделки лаборатории', recs), ('Сделки монитора за то же время', main)):
         rows = sorted(since(lst, 'done') + since(lst, 'in_trade'), key=lambda r: -r['sim']['entry_t'])
@@ -546,7 +546,7 @@ except Exception:
 
 
 def c2_measure(rec):
-    """Claude № 2 = the same setups as Claude № 1 plus two conditions of the owner (26 Dec 2026):
+    """Alpha #2 = the same setups as Alpha #1 plus two conditions of the owner (26 Dec 2026):
     1) C is 0.6..1.618 of A — arithmetic on the points the look chose by eye;
     2) the pullback is a clear 5-3-5: A is five waves and C is five waves. That is judged BY EYE by the look and saved
        as abc.a5 / abc.c5 (true/false); the page only reads it. (The first version of condition 2, a "sharp break"
@@ -576,11 +576,11 @@ def c2_text(rec, m):
         o.append('A: %s, C: %s — %s' % (yn(m['a5']), yn(m['c5']), 'это 5-3-5, подходит' if m['c2'] else 'не 5-3-5, не подходит'))
     elif m['ratio'] is not None:
         o.append('состав волн A и C (5-3-5) не проверен')
-    return 'Условия № 2: ' + ' · '.join(o) + (' (%s)' % m['why'] if m['why'] else '') + (' · оценка задним числом' if m['hind'] else '')
+    return 'Условия #2: ' + ' · '.join(o) + (' (%s)' % m['why'] if m['why'] else '') + (' · оценка задним числом' if m['hind'] else '')
 
 
 def c2_load(a, now):
-    """Reads Claude № 1's finished archive and keeps what passes the two conditions. Nothing is written back to it."""
+    """Reads Alpha #1's finished archive and keeps what passes the two conditions. Nothing is written back to it."""
     recs = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
     keep, rej = [], []
     for r in [tight_view(x) for x in recs]:
@@ -596,10 +596,10 @@ def c2_load(a, now):
     return keep, rej
 
 
-C2_RULES = """<article class="card plain"><h3>Чем № 2 отличается от № 1</h3><p class="lead">Сетапы ищет тот же взгляд, что и в «Claude № 1», по тем же правилам. В «Claude № 2» попадают только те входы, которые проходят два дополнительных условия владельца (с 26.12.2026).</p>
+C2_RULES = """<article class="card plain"><h3>Чем #2 отличается от #1</h3><p class="lead">Сетапы ищет тот же взгляд, что и в «Alpha #1», по тем же правилам. В «Alpha #2» попадают только те входы, которые проходят два дополнительных условия владельца (с 26.12.2026).</p>
 <table class="kv"><tr><th>Условие 1</th><td>Волны A и C примерно одного размера: C от 0,6 до 1,618 длины A. Иначе это не A-B-C, сетап пропускаем.</td></tr>
 <tr><th>Условие 2</th><td>Откат — чёткое 5-3-5: волна A состоит из пяти волн и волна C состоит из пяти волн. Пять волн можно читать на более мелком таймфрейме (вплоть до минутного), но они должны там быть — тогда слом пятой волны в C и есть вход. Если пять волн в A или в C не читаются чётко, сетап пропускаем.</td></tr>
-<tr><th>Что не меняется</th><td>Вход, стоп, безубыток и цели — как в № 1.</td></tr></table>
+<tr><th>Что не меняется</th><td>Вход, стоп, безубыток и цели — как в #1.</td></tr></table>
 <p class="note">Размер волн считает арифметика по точкам, которые взгляд поставил глазами. Состав волн A и C взгляд оценивает глазами и записывает в сетап. У 19 входов до вечера 26.12 состав волн оценён глазами задним числом, когда исход уже был известен, — такие помечены «оценка задним числом», доверия к ним меньше. Первый вариант условия 2 («резкий слом») снят владельцем 26.12: на прошлых сделках он оставлял одни стопы.</p></article>"""
 
 
@@ -619,57 +619,57 @@ def c2_tabs(a, recs, rej, now):
             nm, 'pos' if sum(v) > 0 else 'neg' if sum(v) < 0 else '', rr(sum(v)), len(v), sum(q > 0.005 for q in v), sum(abs(q) <= 0.005 for q in v), sum(q < -0.005 for q in v))
     s += '</div><p class="note">Входы до вечера 26.12.2026 разложены задним числом: исход уже был известен, поэтому это проверка условий на прошлом, а не доказательство.</p>'
     rows = sorted(rej, key=lambda r: -r['sim']['entry_t'])
-    j = '<p class="note">Входы, которые «Claude № 2» пропускает из-за своих условий, и чем они закончились.</p><article class="card plain scroll">' + (
+    j = '<p class="note">Входы, которые «Alpha #2» пропускает из-за своих условий, и чем они закончились.</p><article class="card plain scroll">' + (
         '<table><tr><th>Сетап</th><th>Вход</th><th>Почему пропуск</th><th>Чем закончился</th></tr>' + ''.join(
-            '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s%s</td></tr>' % (side(r), r['key'], esc(r.get('entry_time') or '—'), esc(r['_c2txt'].replace('Условия № 2: ', '')),
+            '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s%s</td></tr>' % (side(r), r['key'], esc(r.get('entry_time') or '—'), esc(r['_c2txt'].replace('Условия #2: ', '')),
                                                                     rr(R(r)), '' if r['status'] == 'done' else ' (идёт)') for r in rows) + '</table>' if rows else 'Пока нет.') + '</article>'
     return s, [('rej', 'Отсеяно', len(rej), j), ('rules', 'Условия', None, C2_RULES)]
 
 
-C3_RULES = """<article class="card plain"><h3>Чем № 3 отличается от № 1</h3><p class="lead">Пятёрки находит тот же взгляд, что и в «Claude № 1». Но вход другой: не ждём A-B-C и слом, а сразу ставим лимитный ордер на откате 0,618 (владелец, 26.12.2026).</p>
+C3_RULES = """<article class="card plain"><h3>Чем #3 отличается от #1</h3><p class="lead">Пятёрки находит тот же взгляд, что и в «Alpha #1». Но вход другой: не ждём A-B-C и слом, а сразу ставим лимитный ордер на откате 0,618 (владелец, 26.12.2026).</p>
 <table class="kv"><tr><th>Вход</th><td>Лимитный ордер на уровне 0,618 отката найденной пятёрки. Вход засчитан, когда минутная свеча коснулась уровня.</td></tr>
 <tr><th>Стоп</th><td>За началом пятёрки (за началом её первой волны).</td></tr>
-<tr><th>Остальное как в № 1</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки, отложенные от точки входа.</td></tr>
+<tr><th>Остальное как в #1</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки, отложенные от точки входа.</td></tr>
 <tr><th>Когда ордер снимается</th><td>Если цена до касания 0,618 ушла дальше конца пятёрки: пятёрка продолжилась, уровень уже другой.</td></tr>
 <tr><th>Когда входа нет</th><td>Если к моменту, когда взгляд заметил готовую пятёрку, цена уже прошла 0,618 — ордер поставить было нельзя, сетап помечен «пропущен».</td></tr></table>
 <p class="note">Ордер ставится в момент, когда взгляд впервые записал пятёрку как готовую, — не раньше. Всё остальное считает арифметика по минутным свечам, без комиссий. Цели отложены от точки входа, потому что конец отката в момент входа ещё неизвестен — это толкование, его можно поменять.</p></article>"""
 
 
-C5_RULES = """<article class="card plain"><h3>Чем № 5 отличается от № 3</h3><p class="lead">Всё как в «Claude № 3» (лимитный ордер на 0,618 пятёрки, стоп за её началом), но берём только пятёрки-импульсы (владелец, 26.12.2026).</p>
+C5_RULES = """<article class="card plain"><h3>Чем #5 отличается от #3</h3><p class="lead">Всё как в «Alpha #3» (лимитный ордер на 0,618 пятёрки, стоп за её началом), но берём только пятёрки-импульсы (владелец, 26.12.2026).</p>
 <table class="kv"><tr><th>Импульс</th><td>Волна 4 не заходит в зону волны 1: в пятёрке вверх низ волны 4 выше верха волны 1, в пятёрке вниз — наоборот.</td></tr>
 <tr><th>Остальные пятёрки</th><td>Где волна 4 перекрывает волну 1 — не берём, на этой странице их нет.</td></tr></table>
 <p class="note">Концы волн 1 и 4 взяты такими, какими их записал взгляд. Касание уровня волны 1 считается заходом в зону.</p></article>"""
 
 
-C7_RULES = """<article class="card plain"><h3>Чем № 7 отличается от № 3</h3><p class="lead">Пятёрки находит тот же взгляд, что и в «Claude № 1». Вход — лимитным ордером, как в «Claude № 3», но на другом уровне (владелец, 26.12.2026).</p>
+C7_RULES = """<article class="card plain"><h3>Чем #7 отличается от #3</h3><p class="lead">Пятёрки находит тот же взгляд, что и в «Alpha #1». Вход — лимитным ордером, как в «Alpha #3», но на другом уровне (владелец, 26.12.2026).</p>
 <table class="kv"><tr><th>Только импульс</th><td>Берём только пятёрки-импульсы: волна 4 не заходит в зону волны 1 (в пятёрке вверх низ волны 4 выше верха волны 1). Остальные пятёрки пропускаем. Касание уровня волны 1 считается заходом в зону.</td></tr>
 <tr><th>Вход</th><td>Когда пятёрка закончилась и пошла коррекция — лимитный ордер на экстремуме волны 1 этой пятёрки (в пятёрке вверх это вершина волны 1). Вход засчитан, когда минутная свеча коснулась уровня.</td></tr>
 <tr><th>Стоп</th><td>За концом волны 2 этой пятёрки.</td></tr>
 <tr><th>Остальное как раньше</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
 <tr><th>Когда ордер снимается</th><td>Если цена до касания уровня ушла дальше конца пятёрки: пятёрка продолжилась.</td></tr>
 <tr><th>Когда входа нет</th><td>Если к моменту, когда взгляд заметил готовую пятёрку, цена уже прошла уровень — сетап помечен «пропущен». Или до стопа меньше 0,3% от цены входа (общее правило всех стратегий).</td></tr></table>
-<p class="note">Концы волн 1 и 2 взяты такими, какими их записал взгляд. Ордер ставится, когда взгляд впервые записал пятёрку как готовую. Остальное считает арифметика по минутным свечам, без комиссий. Цели от точки входа и безубыток за концом пятёрки — как в № 3, это толкование, его можно поменять.</p></article>"""
+<p class="note">Концы волн 1 и 2 взяты такими, какими их записал взгляд. Ордер ставится, когда взгляд впервые записал пятёрку как готовую. Остальное считает арифметика по минутным свечам, без комиссий. Цели от точки входа и безубыток за концом пятёрки — как в #3, это толкование, его можно поменять.</p></article>"""
 
 
-C8_RULES = """<article class="card plain"><h3>Чем № 8 отличается от № 3</h3><p class="lead">Всё как в «Claude № 3», только лимитный ордер стоит на откате 0,5 пятёрки вместо 0,618 (владелец, 26.12.2026).</p>
+C8_RULES = """<article class="card plain"><h3>Чем #8 отличается от #3</h3><p class="lead">Всё как в «Alpha #3», только лимитный ордер стоит на откате 0,5 пятёрки вместо 0,618 (владелец, 26.12.2026).</p>
 <table class="kv"><tr><th>Вход</th><td>Лимитный ордер на уровне 0,5 отката найденной пятёрки. Вход засчитан, когда минутная свеча коснулась уровня.</td></tr>
 <tr><th>Стоп</th><td>За началом пятёрки.</td></tr>
-<tr><th>Остальное как в № 3</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
+<tr><th>Остальное как в #3</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
 <tr><th>Когда входа нет</th><td>Цена до касания 0,5 ушла дальше конца пятёрки, или к моменту, когда взгляд заметил готовую пятёрку, цена уже прошла 0,5. Или до стопа меньше 0,3% от цены входа (общее правило всех стратегий).</td></tr></table>
-<p class="note">Пятёрки находит тот же взгляд, что и в «Claude № 1». Остальное считает арифметика по минутным свечам, без комиссий.</p></article>"""
+<p class="note">Пятёрки находит тот же взгляд, что и в «Alpha #1». Остальное считает арифметика по минутным свечам, без комиссий.</p></article>"""
 
 
-C9_RULES = """<article class="card plain"><h3>Чем № 9 отличается от № 3</h3><p class="lead">Всё как в «Claude № 3», только лимитный ордер стоит на откате 0,786 пятёрки вместо 0,618 (владелец, 26.12.2026).</p>
+C9_RULES = """<article class="card plain"><h3>Чем #9 отличается от #3</h3><p class="lead">Всё как в «Alpha #3», только лимитный ордер стоит на откате 0,786 пятёрки вместо 0,618 (владелец, 26.12.2026).</p>
 <table class="kv"><tr><th>Вход</th><td>Лимитный ордер на уровне 0,786 отката найденной пятёрки. Вход засчитан, когда минутная свеча коснулась уровня.</td></tr>
 <tr><th>Стоп</th><td>За началом пятёрки.</td></tr>
-<tr><th>Остальное как в № 3</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
+<tr><th>Остальное как в #3</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
 <tr><th>Когда входа нет</th><td>Цена до касания 0,786 ушла дальше конца пятёрки, или к моменту, когда взгляд заметил готовую пятёрку, цена уже прошла 0,786. Или до стопа меньше 0,3% от цены входа (общее правило всех стратегий).</td></tr></table>
-<p class="note">Пятёрки находит тот же взгляд, что и в «Claude № 1». Остальное считает арифметика по минутным свечам, без комиссий.</p></article>"""
+<p class="note">Пятёрки находит тот же взгляд, что и в «Alpha #1». Остальное считает арифметика по минутным свечам, без комиссий.</p></article>"""
 
 
 def c3_load(a, now, impulse=False, w1=False, stop5=False, fib=0.618):
-    """Claude № 3 (owner, 26 Dec 2026): a limit order at 0.618 of every finished five the look saved, stop behind the five's
-    start, the rest as in Claude № 1. ARITHMETIC ONLY: the fives are the look's, chosen by eye; nothing is written back."""
+    """Alpha #3 (owner, 26 Dec 2026): a limit order at 0.618 of every finished five the look saved, stop behind the five's
+    start, the rest as in Alpha #1. ARITHMETIC ONLY: the fives are the look's, chosen by eye; nothing is written back."""
     main = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
     try:
         recs = json.load(open(os.path.join(a.prev, 'setups.json'), encoding='utf-8'))
@@ -677,8 +677,8 @@ def c3_load(a, now, impulse=False, w1=False, stop5=False, fib=0.618):
         recs = []
     FL = ('%g' % fib).replace('.', ',')
     if w1:
-        recs = [r for r in recs if r.get('imp')]              # owner, 26 Dec: № 7 takes impulses only; records counted before that are recounted
-    else:                                                     # 27 Dec 2026: № 5 had counted new fives by № 7's rules (wave 1 entry); such records are recounted
+        recs = [r for r in recs if r.get('imp')]              # owner, 26 Dec: #7 takes impulses only; records counted before that are recounted
+    else:                                                     # 27 Dec 2026: #5 had counted new fives by #7's rules (wave 1 entry); such records are recounted
         recs = [r for r in recs if r['snap'].get('lv', FL) == FL]
     have = {r['key'] for r in recs}
     pt = lambda x: isinstance(x, list) and len(x) >= 2
@@ -692,15 +692,15 @@ def c3_load(a, now, impulse=False, w1=False, stop5=False, fib=0.618):
         if key in have:
             continue
         long = sc['dir'] == 'long'; sg = 1 if long else -1
-        if impulse:                                           # Claude № 5 (owner, 26 Dec 2026): wave iv must stay out of wave i's zone
-            i1, w4 = five.get('i'), five.get('iv')         # not «w1»: that is this function's own switch for № 7
+        if impulse:                                           # Alpha #5 (owner, 26 Dec 2026): wave iv must stay out of wave i's zone
+            i1, w4 = five.get('i'), five.get('iv')         # not «w1»: that is this function's own switch for #7
             if not (five.get('start') and pt(i1) and pt(w4)) or (w4[1] - i1[1]) * sg <= 0:
                 continue
         have.add(key)
         if (V[1] - S[1]) * sg <= 0:
             continue
         ln = abs(V[1] - S[1]); e = round(V[1] - sg * fib * ln, 2); stop = S[1]; lv = FL
-        if w1:                                                # Claude № 7 (owner, 26 Dec 2026): limit at wave i's extreme, stop behind wave ii
+        if w1:                                                # Alpha #7 (owner, 26 Dec 2026): limit at wave i's extreme, stop behind wave ii
             w1p, w2p = five.get('i'), five.get('ii')
             if not (five.get('start') and pt(w1p) and pt(w2p)) or (w1p[1] - w2p[1]) * sg <= 0 or (V[1] - w1p[1]) * sg <= 0:
                 continue
@@ -759,7 +759,7 @@ def c3_load(a, now, impulse=False, w1=False, stop5=False, fib=0.618):
     return recs
 
 
-C4_RULES = """<article class="card plain"><h3>Чем № 4 отличается от № 1</h3><p class="lead">Пятёрку и откат A-B-C находит тот же взгляд, что и в «Claude № 1». Вход другой: по наклонной линии (владелец, 26.12.2026).</p>
+C4_RULES = """<article class="card plain"><h3>Чем #4 отличается от #1</h3><p class="lead">Пятёрку и откат A-B-C находит тот же взгляд, что и в «Alpha #1». Вход другой: по наклонной линии (владелец, 26.12.2026).</p>
 <table class="kv"><tr><th>Наклонка</th><td>Линия через конец пятёрки и вершину волны B, продлённая дальше.</td></tr>
 <tr><th>Пробитие</th><td>После конца волны C цена пробивает наклонку с закреплением: пятиминутная свеча закрылась за линией. Прокол тенью не считается.</td></tr>
 <tr><th>Вход</th><td>По цене, на которой наклонка была пробита. После пробития цена отходит от этого уровня, потом возвращается к нему (тест пробития) — в этот момент вход. Не на касании самой наклонки: линия к тому времени уже ушла дальше.</td></tr>
@@ -769,7 +769,7 @@ C4_RULES = """<article class="card plain"><h3>Чем № 4 отличается 
 <p class="note">Точки пятёрки, B и C ставит взгляд глазами; линию, пробитие и тест считает арифметика по минутным свечам, без комиссий. «Закрепление» = закрытие пятиминутной свечи за линией — это толкование, его можно поменять. У прошлых сетапов точка C взята такой, какой её записал взгляд, иногда уже после движения, — к этим результатам доверия меньше.</p></article>"""
 
 
-C6_RULES = """<article class="card plain"><h3>Чем № 6 отличается от № 4</h3><p class="lead">Та же наклонка, что в «Claude № 4», но без ожидания: вход сразу на пробое (владелец, 26.12.2026).</p>
+C6_RULES = """<article class="card plain"><h3>Чем #6 отличается от #4</h3><p class="lead">Та же наклонка, что в «Alpha #4», но без ожидания: вход сразу на пробое (владелец, 26.12.2026).</p>
 <table class="kv"><tr><th>Наклонка</th><td>Линия через конец пятёрки и вершину волны B, продлённая дальше.</td></tr>
 <tr><th>Вход</th><td>Как только цена после конца волны C пересекла наклонку — сразу вход, по цене линии в эту минуту. Закрепления и теста не ждём.</td></tr>
 <tr><th>Стоп</th><td>За концом волны C.</td></tr>
@@ -779,9 +779,9 @@ C6_RULES = """<article class="card plain"><h3>Чем № 6 отличается 
 
 
 def c4_load(a, now, instant=False):
-    """Claude № 4 (owner, 26 Dec 2026, shown on his drawing): the trendline through the five's end and the top of B; a break
+    """Alpha #4 (owner, 26 Dec 2026, shown on his drawing): the trendline through the five's end and the top of B; a break
     WITH a close beyond it (not a wick), then a test of the broken line = entry; stop behind C; breakeven and targets as
-    in № 3 (targets from the entry). ARITHMETIC ONLY on the look's points; nothing is written back to its archive."""
+    in #3 (targets from the entry). ARITHMETIC ONLY on the look's points; nothing is written back to its archive."""
     main = json.load(open(os.path.join(a.base, 'setups.json'), encoding='utf-8'))
     try:
         recs = json.load(open(os.path.join(a.prev, 'setups.json'), encoding='utf-8'))
@@ -823,7 +823,7 @@ def c4_load(a, now, instant=False):
                 r.update(status='no_entry', closed_at=t, fresh=True); sc['note'] += ' Снят %s: цена ушла за конец C.' % ts(t)
                 break
             e = None
-            if instant:                                           # Claude № 6 (owner, 26 Dec 2026): enter at once when the line is crossed
+            if instant:                                           # Alpha #6 (owner, 26 Dec 2026): enter at once when the line is crossed
                 if (h > y) if long else (l < y):
                     e = round(max(y, o) if long else min(y, o), 2); r['broke'] = t
                     sc['note'] += ' Пробой наклонки %s.' % ts(t)
@@ -886,7 +886,7 @@ def c4_load(a, now, instant=False):
 
 
 def merge(a, st, now):
-    """Claude № 1 and the lab: brings the look's saved scenarios into the archive of setups and follows the taken ones."""
+    """Alpha #1 and the lab: brings the look's saved scenarios into the archive of setups and follows the taken ones."""
     os.makedirs(os.path.join(a.out, 'img'), exist_ok=True)
     try:
         recs = json.load(open(os.path.join(a.prev, 'setups.json'), encoding='utf-8'))
@@ -1297,7 +1297,7 @@ def main():
     page += ['<section id="%s">%s</section>' % (i, body) for i, _, _, body in tabs]
     page += ['</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer>',
              '<script>%s</script></body></html>' % JS]
-    open(os.path.join(page_dir(a), 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
+    open(os.path.join(page_dir(a), 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page).replace('Claude \u2116 ', 'Alpha #'))
     app_files(a)
     if a.who == 'claude':
         open(os.path.join(a.out, '.nojekyll'), 'w').write('')
