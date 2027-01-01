@@ -408,8 +408,8 @@ ul{padding-left:20px;margin:0}li{margin:0 0 6px}.big{display:flex;gap:12px;flex-
 .hl small{font-weight:400;color:var(--mut)}.hl table{margin:0;font-size:14px}.hl td{padding:6px 14px}.hl td:first-child{white-space:nowrap}.hl .dot{display:inline-block;width:9px;height:9px;box-shadow:none;margin-right:8px}
 .who{display:flex;gap:6px;margin:0 0 12px}.who a{font-weight:700;text-decoration:none;color:var(--mut);padding:7px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card)}.who a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pic{display:block;margin:0 0 14px}
-.ind{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.ind div{flex:1 1 260px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:12px;padding:10px 14px}.ind span{display:block;color:var(--mut);font-size:13px}.ind b{font-size:20px}.ind i{font-style:normal;font-weight:700}.ind .ok{color:var(--up)}.ind .no{color:var(--dn)}.ind .off{opacity:.55;border-left-color:var(--line)}
-.chips{margin:0 0 10px}.chip{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid var(--line);margin:0 6px 4px 0}.chip.ok{color:var(--up);border-color:var(--up)}.chip.no{color:var(--dn);border-color:var(--dn)}.chip.dim{opacity:.5;font-weight:500}.empty{color:var(--mut);padding:20px 0}.scroll{overflow-x:auto}
+.ind{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 12px}.ind .cap{display:block;color:var(--mut);font-size:13px;margin:0 0 4px}
+.chips{margin:0 0 10px}.lamp{display:inline-flex;align-items:center;font-weight:700;font-size:15px;margin:0 18px 4px 0;white-space:nowrap}.lamp i{width:14px;height:14px;border-radius:50%;margin-right:8px;flex:none}.lamp i.g{background:var(--up)}.lamp i.r{background:var(--dn)}.lamp.dim{opacity:.45;font-weight:500}.empty{color:var(--mut);padding:20px 0}.scroll{overflow-x:auto}
 """
 
 JS = """
@@ -1094,26 +1094,32 @@ def home(a):
     cur15 = rs15[max(rs15)] if rs15 else None; cur3 = rs3[max(rs3)] if rs3 else None
     fnum = lambda v: '—' if v is None else num(v, 1)
 
+    # Owner, 1 Jan 2027, after ten drafts: «пусть пока будет на странице светофор»: only a coloured dot and a word;
+    # the numbers stay in the hint (title) of each line.
+    def lamp(col, on, txt, hint=''):
+        return '<span class="lamp%s" title="%s"><i class="%s"></i>%s</span>' % ('' if on else ' dim', hint, col, txt)
+
     def box(mask):
-        t = lambda on, ttl, val, sub: '<div class="%s"><span>%s · %s</span><b>%s</b><span>%s</span></div>' % ('' if on else 'off', ttl, 'в правилах стратегии' if on else 'не используется, для справки', val, sub)
-        ok = lambda c: '<i class="ok">проходит ✓</i>' if c else '<i class="no">не проходит ✗</i>'
-        rsub = 'нет данных' if cur15 is None else 'лонг (нужно выше 45): %s · шорт (нужно ниже 55): %s' % (ok(cur15 > 45), ok(cur15 < 55))
-        return ('<div class="ind">' + t(mask & 1, 'Фильтр RSI', 'RSI 21 · 15m сейчас: ' + fnum(cur15), rsub)
-                + t(mask & 2, 'Дивергенция', 'RSI 9 · 3m сейчас: ' + fnum(cur3), 'проверяется на коррекции перед входом: RSI на её крайней точке должен быть лучше, чем на более раннем минимуме (максимуме)') + '</div>')
+        if cur15 is None:
+            return ''
+        h = 'RSI 21 · 15m сейчас: %s. Лонг — выше 45, шорт — ниже 55' % fnum(cur15)
+        w = lambda c: 'можно' if c else 'нельзя'
+        return ('<div class="ind"><span class="cap">Фильтр RSI сейчас%s</span>' % ('' if mask & 1 else ' (в этой стратегии не используется)')
+                + lamp('g' if cur15 > 45 else 'r', mask & 1, 'Лонг — ' + w(cur15 > 45), h)
+                + lamp('g' if cur15 < 55 else 'r', mask & 1, 'Шорт — ' + w(cur15 < 55), h) + '</div>')
 
     def chip(base, mask, r):
-        c = lambda cls, on, txt: '<span class="chip %s%s">%s</span>' % (cls, '' if on else ' dim', txt)
         if r['status'] == 'potential' and cur15 is not None:
             good = cur15 > 45 if r['dir'] == 'long' else cur15 < 55
-            return '<p class="chips">' + c('ok' if good else 'no', mask & 1, 'RSI 15m сейчас %s — вход %s' % (fnum(cur15), 'прошёл бы ✓' if good else 'не прошёл бы ✗')) + '</p>'
+            return '<p class="chips">' + lamp('g' if good else 'r', mask & 1, 'RSI сейчас — ' + ('можно входить' if good else 'нельзя входить'), 'RSI 21 · 15m сейчас: ' + fnum(cur15)) + '</p>'
         if r['status'] not in ('in_trade', 'done') or not r.get('sim'):
             return ''
         f = flags(base, r)
         if f is None:
             return ''
-        o = c('ok' if f['m'] & 1 else 'no', mask & 1, 'RSI 15m при входе %s %s' % (fnum(f.get('r')), '✓' if f['m'] & 1 else '✗'))
         d = f.get('d') or [None, None]
-        o += c('ok' if f['m'] & 2 else 'no', mask & 2, ('Дивергенция есть ✓' + (' (RSI 3m: %s → %s)' % (fnum(d[0]), fnum(d[1])) if d[0] is not None else '')) if f['m'] & 2 else 'Дивергенции нет')
+        o = lamp('g' if f['m'] & 1 else 'r', mask & 1, 'RSI — ' + ('пройден' if f['m'] & 1 else 'не пройден'), 'RSI 21 · 15m при входе: ' + fnum(f.get('r')))
+        o += lamp('g' if f['m'] & 2 else 'r', mask & 2, 'Дивергенция — ' + ('есть' if f['m'] & 2 else 'нет'), 'RSI 9 · 3m: %s → %s' % (fnum(d[0]), fnum(d[1])) if d[0] is not None else '')
         return '<p class="chips">' + o + '</p>'
     try:
         d = mon.call({'a': 'get'})
