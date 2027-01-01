@@ -272,8 +272,8 @@ def app_files(a):
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'app'); a = argparse.Namespace(out=page_dir(a), who=a.who)
     for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
         shutil.copy(os.path.join(src, f), os.path.join(a.out, f))
-    name = 'Волны ETH — ' + WHO[a.who]
-    man = {'name': name, 'short_name': {'home': 'Волны ETH', 'top': 'Рейтинг ETH', 'claude': 'Волны №1', 'c2': 'Волны №2', 'c3': 'Волны №3', 'c4': 'Волны №4', 'c5': 'Волны №5', 'c6': 'Волны №6', 'c7': 'Волны №7', 'c8': 'Волны №8', 'c9': 'Волны №9', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
+    name = 'Админка — ' + WHO[a.who]
+    man = {'name': name, 'short_name': {'home': 'Админка', 'top': 'Рейтинг', 'claude': 'Alpha #1', 'c2': 'Alpha #2', 'c3': 'Alpha #3', 'c4': 'Alpha #4', 'c5': 'Alpha #5', 'c6': 'Alpha #6', 'c7': 'Alpha #7', 'c8': 'Alpha #8', 'c9': 'Alpha #9', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
            'display': 'standalone', 'background_color': '#111827', 'theme_color': '#111827',
            'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
                      {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
@@ -431,8 +431,8 @@ def switch(who):
 def placeholder(a):
     os.makedirs(a.out, exist_ok=True)
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
-            '<header>%s<h1>Монитор волн ETH · %s</h1><p class="stamp">Проверено %s (UTC+1)</p></header>' % (switch(a.who), WHO[a.who], ts(now_ms())),
+            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Админка — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
+            '<header>%s<h1>Админка · %s</h1><p class="stamp">Проверено %s (UTC+1)</p></header>' % (switch(a.who), WHO[a.who], ts(now_ms())),
             '<main><article class="card plain"><h3>Этот монитор ещё не подключён</h3><p class="lead">Когда монитор %s заработает и его сторож будет подключён к сайту, здесь появятся его сетапы, картинки и статистика — в том же виде, что и у Claude.</p></article></main>' % WHO[a.who],
             '</body></html>']
     open(os.path.join(page_dir(a), 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page).replace('Claude \u2116 ', 'Alpha #'))
@@ -1089,8 +1089,8 @@ def home(a):
           "var tg=$('tg');tg.onclick=function(){var d=[].slice.call(document.querySelectorAll('details.st')),o=d.some(function(x){return !x.open});d.forEach(function(x){x.open=o});tg.textContent=o?'Свернуть все':'Раскрыть все'};"
           "per();draw();")
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — сводка</title><style>%s%s</style></head><body>' % (CSS, css),
-            '<header>%s<h1>Монитор волн ETH · сводка стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('home'), ts(now)),
+            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Админка — сводка</title><style>%s%s</style></head><body>' % (CSS, css),
+            '<header>%s<h1>Админка · сводка стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('home'), ts(now)),
             bar, '<button id="tg" class="tg">Раскрыть все</button>',
             '<article class="card plain sm"><div class="hd lg"><span>Стратегия</span><span>Вар. №1</span><span>Вар. №2</span><span>Win rate</span><span>Макс. просадка</span><span>Сделок</span><span></span></div>',
             '<div id="rows"></div></article>',
@@ -1119,8 +1119,8 @@ def home(a):
            "$('good').innerHTML=g.map(function(r,i){return line(i+1,r)}).join('')||no;$('few').innerHTML=f.map(function(r){return line('·',r)}).join('')||no}"
            "per();draw();")
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — рейтинг</title><style>%s%s%s</style></head><body>' % (CSS, css, css2),
-            '<header>%s<h1>Монитор волн ETH · рейтинг стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('top'), ts(now)),
+            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Админка — рейтинг</title><style>%s%s%s</style></head><body>' % (CSS, css, css2),
+            '<header>%s<h1>Админка · рейтинг стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('top'), ts(now)),
             bar, '<article class="card plain sm">' + hdr + '<div id="good"></div></article>',
             '<h2>Мало сделок — в рейтинг не входят</h2><article class="card plain sm">' + hdr + '<div id="few"></div></article>',
             '<p class="note">От лучшей к худшей по итогу варианта №1 на сделках, закрытых за выбранный период. Каждая строка — стратегия с одной настройкой: все сделки, с фильтром RSI, с дивергенцией или с обоими фильтрами. Нажмите на строку, чтобы открыть стратегию. Наборы, где закрытых сделок меньше %d, вынесены вниз: по ним судить рано.</p>' % MINN,
@@ -1290,9 +1290,9 @@ def main():
     if vid:
         tabs.append(('about', 'Описание', None, vid))   # owner, 26 Dec: the tab is called «Описание»: the video and a short text under it
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Волны ETH — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
+            '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Админка — %s</title><style>%s</style></head><body>' % (WHO[a.who], CSS),
             '<header>%s<h1>%s</h1><p class="stamp">Обновлено %s (UTC+1) · цена ETH %s · последний взгляд: %s</p>%s</header>' % (
-                switch(a.who), ('%s · %s' % (WHO[a.who], NAME[a.who])) if a.who in NAME else 'Монитор волн ETH · ' + WHO[a.who], ts(now), num(price) if price else '—', esc(look_t(st.get('updated'))), hbox),
+                switch(a.who), ('%s · %s' % (WHO[a.who], NAME[a.who])) if a.who in NAME else 'Админка · ' + WHO[a.who], ts(now), num(price) if price else '—', esc(look_t(st.get('updated'))), hbox),
             '<nav><div>' + ''.join('<button data-t="%s">%s%s</button>' % (i, t, '' if n is None else ' <b>%d</b>' % n) for i, t, n, _ in tabs) + '</div></nav><main>']
     page += ['<section id="%s">%s</section>' % (i, body) for i, _, _, body in tabs]
     page += ['</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer>',
