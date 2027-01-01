@@ -67,7 +67,7 @@ def health(d, st):
     pe = g.get('price_err')
     o.append(('Цена с биржи', 2 if pe is None or pe >= 5 else 1 if pe else 0, 'идёт без сбоев' if pe == 0 else 'нет ответа сторожа' if pe is None else 'сбой: %d минут без цены' % pe))
     try:
-        la = now - chart.parse_t(st.get('updated'), TZ)
+        la = now - upd_t(st.get('updated'))
         o.append(('Взгляд на график', 0 if la < 150 * 60000 else 1 if la < 300 * 60000 else 2,
                   'последний в %s · сегодня %s из %s' % (ts(now - la, '%H:%M'), d.get('fires', '?'), d.get('maxFires', '?'))))
     except Exception:
@@ -126,7 +126,7 @@ def health_file(d, st):
         return [('Монитор GPT', 1, t + ' — данные ниже не обновляются'), ('Взгляд на график', 1, t),
                 ('Сторож уровней', 1, t), ('Сигнал в Telegram', 1, t)]
     try:
-        la = now - chart.parse_t(st.get('updated'), TZ)
+        la = now - upd_t(st.get('updated'))
         day = (st.get('looks_by_day') or {}).get(ts(now, '%Y-%m-%d'), '?')
         o.append(('Взгляд на график', 0 if la < 150 * 60000 else 1 if la < 300 * 60000 else 2, 'последний в %s · сегодня %s' % (ts(now - la, '%H:%M'), day)))
     except Exception:
@@ -137,9 +137,21 @@ def health_file(d, st):
     return o
 
 
+def upd_t(u):
+    """Time of the last look -> epoch ms. The look writes 'YYYY-MM-DD HH:MM'; on 1 Jan 2027 it wrote 'DD.MM HH:MM', which
+    made the status line show a breakdown that was not there — both forms are read."""
+    try:
+        return chart.parse_t(u, TZ)
+    except Exception:
+        m = re.match(r'\s*(\d\d)\.(\d\d)(?:\.(\d{4}))?\s+(\d\d):(\d\d)', u)
+        y = int(m.group(3) or time.gmtime(time.time() + TZ * 3600).tm_year)
+        t = chart.parse_t('%04d-%s-%s %s:%s' % (y, m.group(2), m.group(1), m.group(4), m.group(5)), TZ)
+        return t if t <= now_ms() + 86400000 else chart.parse_t('%04d-%s-%s %s:%s' % (y - 1, m.group(2), m.group(1), m.group(4), m.group(5)), TZ)
+
+
 def look_t(u):
     try:
-        return ts(chart.parse_t(u, TZ))
+        return ts(upd_t(u))
     except Exception:
         return str(u or '—')
 
@@ -273,7 +285,7 @@ def app_files(a):
     for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
         shutil.copy(os.path.join(src, f), os.path.join(a.out, f))
     name = 'Админка — ' + WHO[a.who]
-    man = {'name': name, 'short_name': {'home': 'Админка', 'top': 'Рейтинг', 'claude': 'Alpha #1', 'c2': 'Alpha #2', 'c3': 'Alpha #3', 'c4': 'Alpha #4', 'c5': 'Alpha #5', 'c6': 'Alpha #6', 'c7': 'Alpha #7', 'c8': 'Alpha #8', 'c9': 'Alpha #9', 'gpt': 'Волны GPT', 'lab': 'Волны Лаб'}[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
+    man = {'name': name, 'short_name': 'Админка' if a.who == 'home' else WHO[a.who], 'lang': 'ru', 'start_url': './', 'scope': './',
            'display': 'standalone', 'background_color': '#111827', 'theme_color': '#111827',
            'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
                      {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
@@ -412,13 +424,25 @@ tick();setInterval(tick,30000);
 """
 
 
-WHO = {'home': 'Сводка', 'top': 'Рейтинг', 'claude': 'Alpha #1', 'c2': 'Alpha #2', 'c3': 'Alpha #3', 'c4': 'Alpha #4', 'c5': 'Alpha #5', 'c6': 'Alpha #6', 'c7': 'Alpha #7', 'c8': 'Alpha #8', 'c9': 'Alpha #9', 'gpt': 'GPT', 'lab': 'Лаборатория'}
+# Owner, 1 Jan 2027: only the ten lines of the rating he showed stay as strategies, each with its filter built in
+# («оставь только эти стратегии… возьми каждую из стратегий со своими настройками»). They are numbered Alpha #1…#10 in the
+# order of that screenshot (my reading); keys s1…s10. The old pages (keys claude, c2…c9) are still built, because the new
+# ones are made from their archives and pictures, but they are out of the menu — «для внутреннего пользования».
+VIEW = {'s1': ('c3', 1), 's2': ('c3', 3), 's3': ('c8', 1), 's4': ('c5', 1), 's5': ('c6', 1),
+        's6': ('c3', 0), 's7': ('c8', 3), 's8': ('c6', 0), 's9': ('c8', 2), 's10': ('c3', 2)}      # base page, filter: 1 RSI, 2 divergence, 3 both
+FNAME = {0: 'без фильтров', 1: 'фильтр RSI', 2: 'с дивергенцией', 3: 'RSI и дивергенция'}
+OLD = {'claude': 'Взгляд', 'c2': 'База 2', 'c3': 'База 3', 'c4': 'База 4', 'c5': 'База 5', 'c6': 'База 6', 'c7': 'База 7', 'c8': 'База 8', 'c9': 'База 9'}
+WHO = dict({'home': 'Сводка', 'top': 'Рейтинг', 'gpt': 'GPT', 'lab': 'Лаборатория'}, **OLD)
+WHO.update({k: 'Alpha #' + k[1:] for k in VIEW})
 # owner, 26 Dec 2026: the page header carries a short name of the strategy ("слом наклонки", "лимитка на 0,618"),
 # so that he remembers which page is which
 NAME = {'claude': 'Слом волны C', 'c2': 'Слом волны C + откат 5-3-5', 'c3': 'Лимитка на 0,618', 'c4': 'Пробитие наклонки и тест',
         'c5': 'Лимитка на 0,618, только импульс', 'c6': 'Пробой наклонки', 'c7': 'Тест волны 1, только импульс', 'c8': 'Лимитка на 0,5', 'c9': 'Лимитка на 0,786'}
+BASE_NAME = dict(NAME)
+NAME.update({k: '%s · %s' % (BASE_NAME[b], FNAME[m]) for k, (b, m) in VIEW.items()})
 SUB = {'home': '', 'top': 'top/', 'claude': 'c1/', 'c2': 'c2/', 'c3': 'c3/', 'c4': 'c4/', 'c5': 'c5/', 'c6': 'c6/', 'c7': 'c7/', 'c8': 'c8/', 'c9': 'c9/', 'gpt': 'gpt/', 'lab': 'lab/'}
-SHOWN = ('home', 'top', 'claude', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9')   # owner, 1 Jan 2027: the lab is closed («закрывай проект лаборатория и всё что связанно с ним»);   # owner, 25 Dec 2026: hide the GPT section (it is stopped and distracts); add 'gpt' back when it is resumed
+SUB.update({k: k + '/' for k in VIEW})
+SHOWN = ('home', 'top') + tuple(sorted(VIEW, key=lambda k: int(k[1:])))   # owner, 1 Jan 2027: the lab is closed; only the ten chosen strategies are shown
 
 
 def switch(who):
@@ -455,7 +479,7 @@ def lab_state(now):
 def health_lab(d, st):
     now = d['now']; lab = d['lab']; o = []
     try:
-        la = now - chart.parse_t(st.get('updated'), TZ)
+        la = now - upd_t(st.get('updated'))
         day = (st.get('looks_by_day') or {}).get(ts(now, '%Y-%m-%d'), '?')
         o.append(('Взгляд на график', 0 if la < 150 * 60000 else 1 if la < 300 * 60000 else 2, 'последний в %s · сегодня %s' % (ts(now - la, '%H:%M'), day)))
     except Exception:
@@ -1000,6 +1024,27 @@ def filters(r, k, rs, k15=(), rs15=None, k3=(), rs3=None):
     return {'rsi': (rs15[b[0][0]] > 45) if sg > 0 else (rs15[b[0][0]] < 55), 'div': div}
 
 
+FTEXT = {
+    0: 'Фильтров нет: берутся все сделки по правилам выше.',
+    1: 'Фильтр RSI: сделка берётся, только если в момент входа RSI 21 на 15-минутках выше 45 для лонга (ниже 55 для шорта) — то есть коррекция не сломала силу движения на старшем таймфрейме.',
+    2: 'Фильтр «дивергенция»: сделка берётся, только если на крайней точке коррекции (от конца пятёрки до входа) RSI 9 на трёхминутках уже лучше, чем на более раннем её минимуме (для шорта — максимуме).',
+    3: 'Два фильтра сразу. RSI: в момент входа RSI 21 на 15-минутках выше 45 для лонга (ниже 55 для шорта). Дивергенция: на крайней точке коррекции RSI 9 на трёхминутках уже лучше, чем на более раннем её минимуме (для шорта — максимуме).'}
+FNOTE = 'Значения фильтров подобраны перебором на уже закрытых сделках, поэтому на прошлом они выглядят лучше, чем будут на новых сделках.'
+OLDREF = {'1': '«слом волны C»', '2': '«слом волны C + откат 5-3-5»', '3': '«лимитка на 0,618»', '4': '«пробитие наклонки и тест»', '5': '«лимитка на 0,618, только импульс»',
+          '6': '«пробой наклонки»', '7': '«тест волны 1»', '8': '«лимитка на 0,5»', '9': '«лимитка на 0,786»'}
+BASE_RULES = lambda: {'c3': C3_RULES, 'c5': C5_RULES + C3_RULES, 'c6': C6_RULES + C4_RULES, 'c8': C8_RULES}
+
+
+def view_parts(base, mask, cut):
+    """The parts of a page of one of the ten strategies: the base page's rules and scheme (its old numbers replaced by
+    names), plus the text of the built-in filter (owner: «пусть упоминание о фильтрах будет в описании на странице админки»)."""
+    old = lambda h: re.sub(r'«?(?:Alpha )?#([1-9])»?(?![0-9a-fA-F])', lambda m: OLDREF[m.group(1)], h)
+    fcard = '<article class="card plain"><h3>Фильтр этой стратегии</h3><p class="lead">%s</p>%s</article>' % (FTEXT[mask], '<p class="note">%s</p>' % FNOTE if mask else '')
+    vid = video.video_tab(base)
+    top = '<p class="note">Не взято по фильтру: %d сделок (они не показаны и в итог не входят).</p>' % cut if mask else ''
+    return {'img': '../%simg/' % SUB[base], 'rules': fcard + old(BASE_RULES()[base]), 'vid': (old(vid) + fcard) if vid else fcard, 'top': top}
+
+
 def home(a):
     """The first page of the site (owner, 26 Dec 2026): the summary of all strategies. 27 Dec, owner: «расположить так, чтобы
     было информативно… сколько сделок при каждом фильтре, какой винрейт… может быть с раскрывающимися подокнами»: one short
@@ -1020,23 +1065,59 @@ def home(a):
     # пусть будет за весь период». The page carries every closed trade (close time, R of both variants, filter flags) and counts
     # in the browser for the chosen period, by the time the trade closed. The choice is kept while the tab is open, so «Сводка»
     # and «Рейтинг» show the same period; a fresh visit starts from the whole period.
-    data = []
-    for k in SHOWN[2:]:
+    fc = {}                                    # filter marks of every taken trade, kept for good: candles reach only ~2 weeks back
+    for pth in (os.path.join(a.prev, 'flags.json'), os.path.join(a.out, 'flags.json')):
         try:
-            recs = [tight_view(r) for r in json.load(open(os.path.join(a.base, SUB[k] if k != 'claude' else '', 'setups.json'), encoding='utf-8'))]
-            if k == 'c2':        # its file also holds the trades the two conditions rejected (for the «Отсеяно» tab)
-                recs = [r for r in recs if r['status'] not in ('in_trade', 'done') or ((r.get('_c2') or {}).get('c1') and (r.get('_c2') or {}).get('c2'))]
+            fc.update(json.load(open(pth, encoding='utf-8')))
         except Exception:
-            recs = None
-        e = {'k': k, 'w': WHO[k], 'n': NAME.get(k, 'сама ищет и улучшает условия'), 'h': SUB[k], 'o': 0, 'f': bool(k5), 't': None}
+            pass
+
+    def flags(base, r):
+        key = '%s:%s:%s' % (base, r.get('key'), (r.get('sim') or {}).get('entry_t'))
+        if key not in fc:
+            f = filters(r, k5, rs, k15, rs15, k3, rs3) if k5 else None
+            if f is None:
+                return None
+            fc[key] = (1 if f['rsi'] else 0) + (2 if f['div'] else 0)
+        return fc[key]
+    try:
+        d = mon.call({'a': 'get'})
+        d = d if d.get('ok') and d.get('state') else None
+    except Exception:
+        d = None
+    data, arch = [], {}
+    for k in SHOWN[2:]:
+        base, mask = VIEW[k]; cut = 0
+        try:
+            if base not in arch:
+                arch[base] = json.load(open(os.path.join(a.base, SUB[base], 'setups.json'), encoding='utf-8'))
+            recs = []
+            for r in (tight_view(x) for x in arch[base]):
+                if mask and r['status'] in ('in_trade', 'done') and r.get('sim'):
+                    f = flags(base, r)
+                    if f is None or (f & mask) != mask:
+                        cut += 1; continue
+                recs.append(r)
+        except Exception as ex:
+            print(k, 'no archive', type(ex).__name__); recs = None
+        e = {'k': k, 'w': WHO[k], 'n': BASE_NAME[base], 'a': NAME[k], 'h': SUB[k], 'o': 0, 'f': False, 't': None}
         if recs is not None:
-            e['o'] = sum(1 for r in recs if r['status'] == 'in_trade'); e['t'] = []
-            for r in recs:
-                if r['status'] != 'done' or not r.get('sim'):
-                    continue
-                f = filters(r, k5, rs, k15, rs15, k3, rs3) if k5 else None
-                e['t'].append([r['sim']['closed'], round(r['sim']['v1']['R'], 4), round(r['sim']['v2']['R'], 4), (1 if f and f['rsi'] else 0) + (2 if f and f['div'] else 0)])
+            e['o'] = sum(1 for r in recs if r['status'] == 'in_trade')
+            e['t'] = [[r['sim']['closed'], round(r['sim']['v1']['R'], 4), round(r['sim']['v2']['R'], 4), 0] for r in recs if r['status'] == 'done' and r.get('sim')]
+            a3 = argparse.Namespace(**vars(a)); a3.who = k; a3.out = os.path.join(a.out, k)
+            try:
+                if d is None:
+                    raise RuntimeError('no state')
+                os.makedirs(a3.out, exist_ok=True)
+                json.dump(recs, open(os.path.join(a3.out, 'setups.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
+                render(a3, d, now, recs, [], view=view_parts(base, mask, cut))
+            except Exception as ex:
+                print(k, 'page failed', type(ex).__name__, ex)
+                shutil.rmtree(a3.out, ignore_errors=True)
+                if os.path.isfile(os.path.join(a.prev, k, 'index.html')):
+                    shutil.copytree(os.path.join(a.prev, k), a3.out)
         data.append(e)
+    json.dump(fc, open(os.path.join(a.out, 'flags.json'), 'w', encoding='utf-8', newline='\n'))
     MINN = 5      # «Рейтинг»: sets with fewer closed trades are listed apart — one lucky trade must not top the list (my reading, told to the owner)
     css = ('.sm{padding:0;overflow:hidden}.hd{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px 74px 92px 70px 22px;gap:0 6px;align-items:center;padding:13px 14px;text-align:right}'
            '.hd>span:first-child{text-align:left}.lg{font-size:12px;color:var(--mut);font-weight:600;padding-top:10px;padding-bottom:10px}.lg span{white-space:normal;line-height:1.2}'
@@ -1080,7 +1161,7 @@ def home(a):
             "$('da').onchange=function(){P.a=this.value;go()};$('db').onchange=function(){P.b=this.value;go()};")
     js = (core +
           "function draw(){var op={};[].forEach.call(document.querySelectorAll('details.st'),function(x){if(x.open)op[x.id]=1});"
-          "$('rows').innerHTML=D.S.map(function(s){var nm='<span class=\"nm\"><b>'+s.w+'</b><small>'+s.n+'</small></span>';"
+          "$('rows').innerHTML=D.S.map(function(s){var nm='<span class=\"nm\"><b>'+s.w+'</b><small>'+s.a+'</small></span>';"
           "if(!s.t)return'<div class=\"st\"><div class=\"hd\">'+nm+'<span class=\"x\">нет данных</span></div></div>';var ss=sets(s),q=ss[0][1];"
           "return'<details class=\"st\" id=\"s_'+s.k+'\"'+(op['s_'+s.k]?' open':'')+'><summary class=\"hd\">'+nm+'<span>'+money(q,'v1')+'</span><span>'+money(q,'v2')+'</span><span>'+pct(q)+'</span><span>'+drop(q)+'</span><span>'+q.n+'</span></summary>'"
           "+'<div class=\"bd\"><table class=\"in\"><tr><th>Какие сделки</th><th>Сделок</th><th>Вар. №1</th><th>Вар. №2</th><th>Win rate</th><th>Макс. просадка</th><th>Плюс / ноль / минус</th></tr>'"
@@ -1094,9 +1175,9 @@ def home(a):
             bar, '<button id="tg" class="tg">Раскрыть все</button>',
             '<article class="card plain sm"><div class="hd lg"><span>Стратегия</span><span>Вар. №1</span><span>Вар. №2</span><span>Win rate</span><span>Макс. просадка</span><span>Сделок</span><span></span></div>',
             '<div id="rows"></div></article>',
-            '<p class="note">Период выбирается кнопками сверху: считаются сделки, закрывшиеся в выбранные даты. Нажмите на строку — раскроется разбивка: те же показатели для всех сделок, для сделок с фильтром RSI, с дивергенцией и с обоими фильтрами сразу. Кнопка «Открыть стратегию» ведёт на её страницу. Итог — по закрытым сделкам.</p>'
+            '<p class="note">Период выбирается кнопками сверху: считаются сделки, закрывшиеся в выбранные даты. Нажмите на строку — раскроется разбивка и кнопка «Открыть стратегию». Итог — по закрытым сделкам.</p>'
             '<p class="note">Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. Win rate — доля закрытых сделок, закончившихся в плюс (по варианту №1); безубыток плюсом не считается. «Макс. просадка» — самое большое падение депозита от достигнутого пика до следующего дна за выбранный период, в R (по варианту №1, сделки в порядке закрытия; отсчёт начинается с начала периода). Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>'
-            '<p class="note">Фильтр RSI: RSI 21 на 15-минутках в момент входа выше 45 для лонга (ниже 55 для шорта) — то есть коррекция не сломала силу движения на старшем таймфрейме. Эти значения подобраны перебором 768 вариантов на уже закрытых сделках, поэтому на прошлом они выглядят лучше, чем будут на новых сделках. Дивергенция: RSI 9 на трёхминутках, на крайней точке коррекции (от конца пятёрки до входа) RSI уже лучше, чем на более раннем её минимуме (для шорта — максимуме). Значения тоже подобраны перебором (1296 вариантов) на закрытых сделках; результат неустойчивый — на 1m и 5m то же правило даёт минус.</p>',
+            '<p class="note">У части стратегий в правила вшит фильтр (RSI, дивергенция или оба) — он назван в строке стратегии и описан на её странице, во вкладках «Условия» и «Описание».</p>',
             '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer><script>%s</script></body></html>' % js]
     os.makedirs(a.out, exist_ok=True)
     open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8', newline='\n').write('\n'.join(page))
@@ -1109,9 +1190,9 @@ def home(a):
             'a.rk:hover{background:var(--bg)}.rk .nm{text-align:left}.rk .no{text-align:left;color:var(--mut);font-weight:700}.rk b{font-size:16px}.rk .nm b{font-size:15px}'
             '.rk .nm i{font-style:normal;color:var(--acc,#2962ff)}.rk.lg{border-top:0;font-size:12px;color:var(--mut);font-weight:600}.rk.lg span{line-height:1.2}'
             '@media(max-width:640px){.rk{grid-template-columns:20px repeat(5,minmax(0,1fr));gap:5px 4px;padding:11px 8px}.rk .nm{grid-column:2/-1}.rk>span:nth-child(3){grid-column:2}.rk b{font-size:14px}.rk .nm b{font-size:13px}.rk.lg{font-size:10px}}')
-    hdr = '<div class="rk lg"><span>№</span><span class="nm">Стратегия и настройка</span><span>Вар. №1</span><span>Вар. №2</span><span>Win rate</span><span>Макс. просадка</span><span>Сделок</span></div>'
+    hdr = '<div class="rk lg"><span>№</span><span class="nm">Стратегия</span><span>Вар. №1</span><span>Вар. №2</span><span>Win rate</span><span>Макс. просадка</span><span>Сделок</span></div>'
     js2 = (core +
-           "function line(i,r){var s=r[0],t=r[1],x=r[2];return'<a class=\"rk\" href=\"../'+s.h+'\"><span class=\"no\">'+i+'</span><span class=\"nm\"><b>'+s.w+' · <i>'+(t.slice(0,3)=='RSI'?t:t.charAt(0).toLowerCase()+t.slice(1))+'</i></b><small>'+s.n+'</small></span>"
+           "function line(i,r){var s=r[0],t=r[1],x=r[2];return'<a class=\"rk\" href=\"../'+s.h+'\"><span class=\"no\">'+i+'</span><span class=\"nm\"><b>'+s.w+'</b><small>'+s.a+'</small></span>"
            "<span>'+money(x,'v1')+'</span><span>'+money(x,'v2')+'</span><span>'+pct(x)+'</span><span>'+drop(x)+'</span><span>'+x.n+'</span></a>'}"
            "function draw(){var all=[];D.S.forEach(function(s){if(s.t)sets(s).forEach(function(e){all.push([s,e[0],e[1]])})});"
            "var by=function(a,b){return b[2].v1-a[2].v1||b[2].v2-a[2].v2},no='<p class=\"empty\" style=\"padding:14px\">За этот период таких нет.</p>';"
@@ -1122,9 +1203,9 @@ def home(a):
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Админка — рейтинг</title><style>%s%s%s</style></head><body>' % (CSS, css, css2),
             '<header>%s<h1>Админка · рейтинг стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('top'), ts(now)),
             bar, '<article class="card plain sm">' + hdr + '<div id="good"></div></article>',
-            '<h2>Мало сделок — в рейтинг не входят</h2><article class="card plain sm">' + hdr + '<div id="few"></div></article>',
-            '<p class="note">От лучшей к худшей по итогу варианта №1 на сделках, закрытых за выбранный период. Каждая строка — стратегия с одной настройкой: все сделки, с фильтром RSI, с дивергенцией или с обоими фильтрами. Нажмите на строку, чтобы открыть стратегию. Наборы, где закрытых сделок меньше %d, вынесены вниз: по ним судить рано.</p>' % MINN,
-            '<p class="note">Фильтр RSI: RSI 21 на 15-минутках в момент входа выше 45 для лонга (ниже 55 для шорта); значения подобраны на прошлых сделках. Дивергенция: RSI 9 на трёхминутках (подобрано на прошлых сделках, неустойчиво). Win rate — доля сделок в плюс; «макс. просадка» — самое большое падение депозита от пика за выбранный период (по варианту №1). Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>',
+            '<h2>Мало сделок за период — в рейтинг не входят</h2><article class="card plain sm">' + hdr + '<div id="few"></div></article>',
+            '<p class="note">От лучшей к худшей по итогу варианта №1 на сделках, закрытых за выбранный период. Нажмите на строку, чтобы открыть стратегию. Стратегии, где закрытых сделок за период меньше %d, вынесены вниз: по ним судить рано.</p>' % MINN,
+            '<p class="note">Win rate — доля сделок в плюс; «макс. просадка» — самое большое падение депозита от пика за выбранный период (по варианту №1). Сделки, где до стопа меньше 0,3% от цены входа, не считаются. Фильтры описаны на странице каждой стратегии.</p>',
             '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer><script>%s</script></body></html>' % js2]
     a2 = argparse.Namespace(**vars(a)); a2.who = 'top'; a2.out = os.path.join(a.out, 'top')
     os.makedirs(a2.out, exist_ok=True)
@@ -1219,10 +1300,16 @@ def main():
     else:
         recs = merge(a, st, now)
 
+    return render(a, d, now, recs, rej)
+
+
+def render(a, d, now, recs, rej, view=None):
+    """Writes one strategy page from its records. view: a strategy made from another page's archive with a filter built in."""
+    st = d['state']; price = d.get('price')
     recs = [tight_view(r) for r in recs]; rej = [x for x in (tight_view(r) for r in rej) if x.get('sim')]
     by = lambda s: sorted([r for r in recs if r['status'] == s], key=lambda r: -r.get('closed_at', r.get('last_seen', 0)))
     work, pot, noe, done = by('in_trade'), by('potential'), by('no_entry'), sorted(by('done'), key=lambda r: -r['sim']['closed'])
-    img = '../img/' if a.who in ('c2', 'claude') else 'img/'
+    img = view['img'] if view else '../img/' if a.who in ('c2', 'claude') else 'img/'
     cards = lambda lst, empty: '\n'.join(block(r, price, img) for r in lst) if lst else '<p class="empty">%s</p>' % empty
 
     w = cards(work, 'Сейчас сетапов в работе нет.')
@@ -1268,6 +1355,9 @@ def main():
             ('stats', 'Статистика', None, s)]
     if a.who == 'lab':
         tabs += lab_tabs(a, d['lab'], recs, now)
+    if view:
+        tabs[4] = ('stats', 'Статистика', None, view['top'] + s)
+        tabs.append(('rules', 'Условия', None, view['rules']))
     if a.who == 'c3':
         tabs.append(('rules', 'Условия', None, C3_RULES))
     if a.who == 'c4':
@@ -1286,7 +1376,7 @@ def main():
         top, more = c2_tabs(a, recs, rej, now)
         tabs[4] = ('stats', 'Статистика', None, top + s)
         tabs += more
-    vid = video.video_tab(a.who)      # owner, 26 Dec 2026: every strategy page (not the lab) has a video illustration of the strategy
+    vid = view['vid'] if view else video.video_tab(a.who)      # owner, 26 Dec 2026: every strategy page (not the lab) has a video illustration of the strategy
     if vid:
         tabs.append(('about', 'Описание', None, vid))   # owner, 26 Dec: the tab is called «Описание»: the video and a short text under it
     page = ['<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
