@@ -265,30 +265,6 @@ def simulate(rec, now):
     rec['sim'] = sim
 
 
-def add_v3(rec):
-    """Variant №3 (owner, 1 Jan 2027): 25% when price passes the five's end («перехай пятёрки»), then 25% at each of the
-    three targets; the stop moves as before. It is DERIVED from what the trade already recorded (breakeven flag and the
-    targets reached), so old trades get it without a new pass over the candles."""
-    sim = rec.get('sim')
-    if not sim:
-        return
-    sc = rec['snap']; plan = sc.get('plan') or {}
-    try:
-        e, s0 = float(plan['entry']), float(plan['stop']); risk = abs(e - s0)
-        be_at = float(plan.get('breakeven_at') or sc['five'].get('v', sc['five'].get('end'))[1])
-        tg = targets_of(sc); hits = [h[0] for h in sim['hits']]; nt = min(sum(h.startswith('цель') for h in hits), len(tg))
-        got = bool(sim['be'] or nt)
-        R = (0.25 * abs(be_at - e) / risk if got else 0.0) + sum(0.25 * abs(tg[i] - e) / risk for i in range(nt))
-        left = 1.0 - (0.25 if got else 0.0) - 0.25 * nt
-        if hits and hits[-1] == 'стоп':
-            R -= left; left = 0.0
-        elif sim['closed']:
-            left = 0.0
-        sim['v3'] = {'left': round(max(left, 0.0), 6), 'R': R}
-    except Exception:
-        sim['v3'] = {'left': 0.0, 'R': 0.0}
-
-
 APP_HEAD = ('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#111827">'
             '<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">'
             '<meta name="mobile-web-app-capable" content="yes">'
@@ -368,8 +344,7 @@ def plan_rows(rec, price=None):
         if price and not sim['closed']:
             u = ((price - e) if long else (e - price)) / risk
             o.append(('Сейчас на бумаге', '%s при цене %s' % (rr(u), num(price)), 'pos' if u > 0 else 'neg'))
-        add_v3(rec)
-        for v, nm in (('v1', 'Вариант №1 (25/75)'), ('v2', 'Вариант №2 (25/25/50)'), ('v3', 'Вариант №3 (25 на перехае + 25/25/25)')):
+        for v, nm in (('v1', 'Вариант №1 (25/75)'), ('v2', 'Вариант №2 (25/25/50)')):
             x = sim[v]
             o.append((nm, 'взято %s, в рынке %d%% позиции' % (rr(x['R']), round(x['left'] * 100)), ''))
     return o
@@ -397,8 +372,8 @@ def block(rec, price=None, img='img/', extra=''):
     if rec['status'] == 'no_entry':
         o.append('<p class="lead">Снят без входа %s</p>' % ts(rec['closed_at']))
     if rec['status'] == 'done':
-        sim = rec['sim']; add_v3(rec)
-        o.append('<p class="lead">Закрыт %s. Итог: <b>Вариант №1 %s</b>, <b>Вариант №2 %s</b>, <b>Вариант №3 %s</b></p>' % (ts(sim['closed']), rr(sim['v1']['R']), rr(sim['v2']['R']), rr(sim['v3']['R'])))
+        sim = rec['sim']
+        o.append('<p class="lead">Закрыт %s. Итог: <b>Вариант №1 %s</b>, <b>Вариант №2 %s</b></p>' % (ts(sim['closed']), rr(sim['v1']['R']), rr(sim['v2']['R'])))
     if sc.get('note'):
         o.append('<p class="note">%s</p>' % esc(sc['note']))
     rows = plan_rows(rec, price)
@@ -1188,8 +1163,7 @@ def home(a):
         e = {'k': k, 'w': WHO[k], 'n': BASE_NAME[base], 'a': NAME[k], 'h': SUB[k], 'o': 0, 'f': False, 't': None}
         if recs is not None:
             e['o'] = sum(1 for r in recs if r['status'] == 'in_trade')
-            [add_v3(r) for r in recs]
-            e['t'] = [[r['sim']['closed'], round(r['sim']['v1']['R'], 4), round(r['sim']['v2']['R'], 4), 0, round(r['sim']['v3']['R'], 4)] for r in recs if r['status'] == 'done' and r.get('sim')]
+            e['t'] = [[r['sim']['closed'], round(r['sim']['v1']['R'], 4), round(r['sim']['v2']['R'], 4), 0] for r in recs if r['status'] == 'done' and r.get('sim')]
             a3 = argparse.Namespace(**vars(a)); a3.who = k; a3.out = os.path.join(a.out, k)
             try:
                 if d is None:
@@ -1206,7 +1180,7 @@ def home(a):
         data.append(e)
     json.dump(fc, open(os.path.join(a.out, 'flags.json'), 'w', encoding='utf-8', newline='\n'))
     MINN = 5      # «Рейтинг»: sets with fewer closed trades are listed apart — one lucky trade must not top the list (my reading, told to the owner)
-    css = ('.sm{padding:0;overflow:hidden}.hd{display:grid;grid-template-columns:minmax(0,1fr) 88px 88px 88px 70px 88px 64px 22px;gap:0 6px;align-items:center;padding:13px 14px;text-align:right}'
+    css = ('.sm{padding:0;overflow:hidden}.hd{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px 74px 92px 70px 22px;gap:0 6px;align-items:center;padding:13px 14px;text-align:right}'
            '.hd>span:first-child{text-align:left}.lg{font-size:12px;color:var(--mut);font-weight:600;padding-top:10px;padding-bottom:10px}.lg span{white-space:normal;line-height:1.2}'
            '.st{border-top:1px solid var(--line)}.st summary{list-style:none;cursor:pointer}.st summary::-webkit-details-marker{display:none}.st summary:hover{background:var(--bg)}'
            '.st summary:after{content:"▾";color:var(--mut);font-size:14px}.st[open] summary:after{content:"▴"}.st[open] summary{background:var(--bg)}'
@@ -1221,9 +1195,9 @@ def home(a):
            '.per{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}.per button{font:inherit;font-weight:600;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}'
            '.per button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.dt{display:none;gap:6px;align-items:center;color:var(--mut);flex-wrap:wrap}.dt.on{display:inline-flex}'
            '.dt input{font:inherit;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}#pl{margin:0 0 12px}'
-           '@media(max-width:640px){.hd{grid-template-columns:repeat(6,minmax(0,1fr)) 12px;gap:5px 2px;padding:12px 6px}.hd .nm{grid-column:1/-1}.lg>span:first-child{display:none}.hd b{font-size:12.5px;white-space:nowrap}.hd .nm b{font-size:14px}'
+           '@media(max-width:640px){.hd{grid-template-columns:repeat(5,minmax(0,1fr)) 14px;gap:5px 4px;padding:12px 8px}.hd .nm{grid-column:1/-1}.lg>span:first-child{display:none}.hd b{font-size:14px}.hd .nm b{font-size:14px}'
            '.nm small{font-size:11px}.lg{font-size:10px}.bd{padding:2px 6px 12px}.in th{font-size:10px;padding:7px 4px;white-space:normal}.in td{padding:9px 4px;font-size:13px}'
-           '.in th:nth-child(8),.in td:nth-child(8){display:none}.per button{padding:7px 12px;font-size:14px}}')
+           '.in th:nth-child(7),.in td:nth-child(7){display:none}.per button{padding:7px 12px;font-size:14px}}')
     bar = ('<div class="per" id="per"><button data-m="all">Весь период</button><button data-m="30">Месяц</button><button data-m="7">Неделя</button><button data-m="c">Свои даты</button>'
            '<span class="dt" id="dt">с <input type="date" id="da"> по <input type="date" id="db"></span></div><p class="note" id="pl"></p>')
     core = ("var D=" + json.dumps({'min': MINN, 'S': data}, ensure_ascii=False, separators=(',', ':')) + ";"
@@ -1231,8 +1205,8 @@ def home(a):
             "function $(i){return document.getElementById(i)}"
             "function rng(){var n=Date.now(),d=864e5;if(P.m=='7')return[n-7*d,1/0];if(P.m=='30')return[n-30*d,1/0];"
             "if(P.m=='c'){var a=P.a?new Date(P.a+'T00:00').getTime():0,b=P.b?new Date(P.b+'T00:00').getTime()+d:1/0;return[a||0,b||1/0]}return[0,1/0]}"
-            "function stat(l){l=l.slice().sort(function(x,y){return x[0]-y[0]});var q={n:l.length,v1:0,v2:0,v3:0,p:0,z:0,m:0,run:0,dd:0},r=0,pk=0;"
-            "l.forEach(function(t){q.v1+=t[1];q.v2+=t[2];q.v3+=t[4]||0;if(q.v1>pk)pk=q.v1;if(pk-q.v1>q.dd)q.dd=pk-q.v1;if(t[1]>0.005){q.p++;r=0}else if(t[1]<-0.005){q.m++;r++;if(r>q.run)q.run=r}else{q.z++;r=0}});"
+            "function stat(l){l=l.slice().sort(function(x,y){return x[0]-y[0]});var q={n:l.length,v1:0,v2:0,p:0,z:0,m:0,run:0,dd:0},r=0,pk=0;"
+            "l.forEach(function(t){q.v1+=t[1];q.v2+=t[2];if(q.v1>pk)pk=q.v1;if(pk-q.v1>q.dd)q.dd=pk-q.v1;if(t[1]>0.005){q.p++;r=0}else if(t[1]<-0.005){q.m++;r++;if(r>q.run)q.run=r}else{q.z++;r=0}});"
             "q.win=q.n?Math.round(100*q.p/q.n):null;return q}"
             "function money(q,v){if(!q.n)return'<b>—</b>';var x=q[v];return'<b class=\"'+(x>0.005?'pos':x<-0.005?'neg':'')+'\">'+(x<0?'-':'+')+Math.abs(x).toFixed(1).replace('.',',')+' R</b>'}"
             "function drop(q){return q.n?(q.dd>0.005?'<b class=\"neg\">-'+q.dd.toFixed(1).replace('.',',')+' R</b>':'<b>0 R</b>'):'<b>—</b>'}"
@@ -1250,9 +1224,9 @@ def home(a):
           "function draw(){var op={};[].forEach.call(document.querySelectorAll('details.st'),function(x){if(x.open)op[x.id]=1});"
           "$('rows').innerHTML=D.S.map(function(s){var nm='<span class=\"nm\"><b>'+s.w+'</b><small>'+s.a+'</small></span>';"
           "if(!s.t)return'<div class=\"st\"><div class=\"hd\">'+nm+'<span class=\"x\">нет данных</span></div></div>';var ss=sets(s),q=ss[0][1];"
-          "return'<details class=\"st\" id=\"s_'+s.k+'\"'+(op['s_'+s.k]?' open':'')+'><summary class=\"hd\">'+nm+'<span>'+money(q,'v1')+'</span><span>'+money(q,'v2')+'</span><span>'+money(q,'v3')+'</span><span>'+pct(q)+'</span><span>'+drop(q)+'</span><span>'+q.n+'</span></summary>'"
-          "+'<div class=\"bd\"><table class=\"in\"><tr><th>Какие сделки</th><th>Сделок</th><th>Вар. №1</th><th>Вар. №2</th><th>Вар. №3</th><th>Win rate</th><th>Макс. просадка</th><th>Плюс / ноль / минус</th></tr>'"
-          "+ss.map(function(e){var x=e[1];return'<tr><td>'+e[0]+'</td><td>'+x.n+'</td><td>'+money(x,'v1')+'</td><td>'+money(x,'v2')+'</td><td>'+money(x,'v3')+'</td><td>'+pct(x)+'</td><td>'+drop(x)+'</td><td>'+(x.n?x.p+' / '+x.z+' / '+x.m:'—')+'</td></tr>'}).join('')"
+          "return'<details class=\"st\" id=\"s_'+s.k+'\"'+(op['s_'+s.k]?' open':'')+'><summary class=\"hd\">'+nm+'<span>'+money(q,'v1')+'</span><span>'+money(q,'v2')+'</span><span>'+pct(q)+'</span><span>'+drop(q)+'</span><span>'+q.n+'</span></summary>'"
+          "+'<div class=\"bd\"><table class=\"in\"><tr><th>Какие сделки</th><th>Сделок</th><th>Вар. №1</th><th>Вар. №2</th><th>Win rate</th><th>Макс. просадка</th><th>Плюс / ноль / минус</th></tr>'"
+          "+ss.map(function(e){var x=e[1];return'<tr><td>'+e[0]+'</td><td>'+x.n+'</td><td>'+money(x,'v1')+'</td><td>'+money(x,'v2')+'</td><td>'+pct(x)+'</td><td>'+drop(x)+'</td><td>'+(x.n?x.p+' / '+x.z+' / '+x.m:'—')+'</td></tr>'}).join('')"
           "+'</table><p class=\"more\"><span>В работе сейчас: '+s.o+'</span><a href=\"'+s.h+'\">Открыть стратегию →</a></p></div></details>'}).join('')}"
           "var tg=$('tg');tg.onclick=function(){var d=[].slice.call(document.querySelectorAll('details.st')),o=d.some(function(x){return !x.open});d.forEach(function(x){x.open=o});tg.textContent=o?'Свернуть все':'Раскрыть все'};"
           "per();draw();")
@@ -1260,10 +1234,10 @@ def home(a):
             '<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900">' + APP_HEAD + '<title>Админка — сводка</title><style>%s%s</style></head><body>' % (CSS, css),
             '<header>%s<h1>Админка · сводка стратегий</h1><p class="stamp">Обновлено %s (UTC+1)</p></header><main>' % (switch('home'), ts(now)),
             bar, '<button id="tg" class="tg">Раскрыть все</button>',
-            '<article class="card plain sm"><div class="hd lg"><span>Стратегия</span><span>Вар. №1</span><span>Вар. №2</span><span>Вар. №3</span><span>Win rate</span><span>Макс. просадка</span><span>Сделок</span><span></span></div>',
+            '<article class="card plain sm"><div class="hd lg"><span>Стратегия</span><span>Вар. №1</span><span>Вар. №2</span><span>Win rate</span><span>Макс. просадка</span><span>Сделок</span><span></span></div>',
             '<div id="rows"></div></article>',
             '<p class="note">Период выбирается кнопками сверху: считаются сделки, закрывшиеся в выбранные даты. Нажмите на строку — раскроется разбивка и кнопка «Открыть стратегию». Итог — по закрытым сделкам.</p>'
-            '<p class="note">Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50, вариант №3 — 25% на перехае пятёрки и по 25% на каждой из трёх целей. Win rate — доля закрытых сделок, закончившихся в плюс (по варианту №1); безубыток плюсом не считается. «Макс. просадка» — самое большое падение депозита от достигнутого пика до следующего дна за выбранный период, в R (по варианту №1, сделки в порядке закрытия; отсчёт начинается с начала периода). Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>'
+            '<p class="note">Вариант №1 — 25% на первой цели и 75% дальше, вариант №2 — 25/25/50. Win rate — доля закрытых сделок, закончившихся в плюс (по варианту №1); безубыток плюсом не считается. «Макс. просадка» — самое большое падение депозита от достигнутого пика до следующего дна за выбранный период, в R (по варианту №1, сделки в порядке закрытия; отсчёт начинается с начала периода). Сделки, где до стопа меньше 0,3% от цены входа, не считаются.</p>'
             '<p class="note">У части стратегий в правила вшит фильтр (RSI, дивергенция или оба) — он назван в строке стратегии и описан на её странице, во вкладках «Условия» и «Описание».</p>',
             '</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer><script>%s</script></body></html>' % js]
     os.makedirs(a.out, exist_ok=True)
@@ -1273,14 +1247,14 @@ def home(a):
 
     # «Рейтинг» (owner, 27 Dec 2026): every strategy with every setting (all trades / RSI filter / divergence / both), from the
     # best to the worst by the total of variant №1 for the chosen period; every line opens its strategy.
-    css2 = ('.rk{display:grid;grid-template-columns:34px minmax(0,1fr) 88px 88px 88px 70px 88px 64px;gap:0 6px;align-items:center;padding:12px 14px;text-align:right;border-top:1px solid var(--line);color:inherit;text-decoration:none}'
+    css2 = ('.rk{display:grid;grid-template-columns:34px minmax(0,1fr) 92px 92px 74px 92px 70px;gap:0 6px;align-items:center;padding:12px 14px;text-align:right;border-top:1px solid var(--line);color:inherit;text-decoration:none}'
             'a.rk:hover{background:var(--bg)}.rk .nm{text-align:left}.rk .no{text-align:left;color:var(--mut);font-weight:700}.rk b{font-size:16px}.rk .nm b{font-size:15px}'
             '.rk .nm i{font-style:normal;color:var(--acc,#2962ff)}.rk.lg{border-top:0;font-size:12px;color:var(--mut);font-weight:600}.rk.lg span{line-height:1.2}'
-            '@media(max-width:640px){.rk{grid-template-columns:16px repeat(6,minmax(0,1fr));gap:5px 2px;padding:11px 6px}.rk .nm{grid-column:2/-1}.rk>span:nth-child(3){grid-column:2}.rk b{font-size:12.5px;white-space:nowrap}.rk .nm b{font-size:13px}.rk.lg{font-size:10px}}')
-    hdr = '<div class="rk lg"><span>№</span><span class="nm">Стратегия</span><span>Вар. №1</span><span>Вар. №2</span><span>Вар. №3</span><span>Win rate</span><span>Макс. просадка</span><span>Сделок</span></div>'
+            '@media(max-width:640px){.rk{grid-template-columns:20px repeat(5,minmax(0,1fr));gap:5px 4px;padding:11px 8px}.rk .nm{grid-column:2/-1}.rk>span:nth-child(3){grid-column:2}.rk b{font-size:14px}.rk .nm b{font-size:13px}.rk.lg{font-size:10px}}')
+    hdr = '<div class="rk lg"><span>№</span><span class="nm">Стратегия</span><span>Вар. №1</span><span>Вар. №2</span><span>Win rate</span><span>Макс. просадка</span><span>Сделок</span></div>'
     js2 = (core +
            "function line(i,r){var s=r[0],t=r[1],x=r[2];return'<a class=\"rk\" href=\"../'+s.h+'\"><span class=\"no\">'+i+'</span><span class=\"nm\"><b>'+s.w+'</b><small>'+s.a+'</small></span>"
-           "<span>'+money(x,'v1')+'</span><span>'+money(x,'v2')+'</span><span>'+money(x,'v3')+'</span><span>'+pct(x)+'</span><span>'+drop(x)+'</span><span>'+x.n+'</span></a>'}"
+           "<span>'+money(x,'v1')+'</span><span>'+money(x,'v2')+'</span><span>'+pct(x)+'</span><span>'+drop(x)+'</span><span>'+x.n+'</span></a>'}"
            "function draw(){var all=[];D.S.forEach(function(s){if(s.t)sets(s).forEach(function(e){all.push([s,e[0],e[1]])})});"
            "var by=function(a,b){return b[2].v1-a[2].v1||b[2].v2-a[2].v2},no='<p class=\"empty\" style=\"padding:14px\">За этот период таких нет.</p>';"
            "var g=all.filter(function(r){return r[2].n>=D.min}).sort(by),f=all.filter(function(r){return r[2].n>0&&r[2].n<D.min}).sort(by);"
@@ -1320,9 +1294,8 @@ def equity(done):
     """Statistics tab (owner, 26 Dec 2026): how the deposit grows trade by trade, starting from 100 R; second on the tab,
     right after the totals. Closed trades in the order they closed; one line per variant."""
     tr = sorted(done, key=lambda r: r['sim']['closed']); n = len(tr)
-    [add_v3(r) for r in tr]
     ser = []
-    for v, nm, col in (('v1', 'Вариант №1', '#2962ff'), ('v2', 'Вариант №2', '#f59f00'), ('v3', 'Вариант №3', '#0ca678')):
+    for v, nm, col in (('v1', 'Вариант №1', '#2962ff'), ('v2', 'Вариант №2', '#f59f00')):
         y = [100.0]
         for r in tr:
             y.append(y[-1] + r['sim'][v]['R'])
@@ -1407,10 +1380,9 @@ def render(a, d, now, recs, rej, view=None):
         ' · '.join('%s %s' % ('выше' if L['dir'] == 'above' else 'ниже', num(L['price'])) for L in lv) or 'уровней нет')
 
     s = ''
-    [add_v3(r) for r in recs]
     if done:
         s += '<div class="big">'
-        for v, nm in (('v1', 'Вариант №1 · 25/75'), ('v2', 'Вариант №2 · 25/25/50'), ('v3', 'Вариант №3 · 25 на перехае + 25/25/25')):
+        for v, nm in (('v1', 'Вариант №1 · 25/75'), ('v2', 'Вариант №2 · 25/25/50')):
             R = [r['sim'][v]['R'] for r in done]
             s += '<div><span>%s</span><b class="%s">%s</b><span>%d сделок · в среднем %s · плюс %d, ноль %d, минус %d</span></div>' % (
                 nm, 'pos' if sum(R) > 0 else 'neg', rr(sum(R)), len(R), rr(sum(R) / len(R)), sum(x > 0.005 for x in R), sum(abs(x) <= 0.005 for x in R), sum(x < -0.005 for x in R))
@@ -1418,16 +1390,16 @@ def render(a, d, now, recs, rej, view=None):
         hits = [h[0] for r in done for h in r['sim']['hits']]
         s += '<h2>Что срабатывало</h2><article class="card plain"><table><tr><th>Событие</th><th>Сколько раз</th></tr>' + ''.join(
             '<tr><td>%s</td><td>%d</td></tr>' % (n, hits.count(n)) for n in ['цель ' + x for x in NAMES] + ['безубыток', 'стоп']) + '</table></article>'
-        s += '<h2>Закрытые сделки</h2><article class="card plain scroll"><table><tr><th>Сетап</th><th>Закрыт</th><th>Что сработало</th><th>Вариант №1</th><th>Вариант №2</th><th>Вариант №3</th></tr>' + ''.join(
-            '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (side(r), r['key'], ts(r['sim']['closed']), esc(', '.join(h[0] for h in r['sim']['hits'])),
-                                                                                 rr(r['sim']['v1']['R']), rr(r['sim']['v2']['R']), rr(r['sim']['v3']['R'])) for r in done) + '</table></article>'
+        s += '<h2>Закрытые сделки</h2><article class="card plain scroll"><table><tr><th>Сетап</th><th>Закрыт</th><th>Что сработало</th><th>Вариант №1</th><th>Вариант №2</th></tr>' + ''.join(
+            '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (side(r), r['key'], ts(r['sim']['closed']), esc(', '.join(h[0] for h in r['sim']['hits'])),
+                                                                                 rr(r['sim']['v1']['R']), rr(r['sim']['v2']['R'])) for r in done) + '</table></article>'
     else:
         s += '<p class="empty">Закрытых сделок пока нет — итог в R появится после первой.</p>'
     s += '<h2>В работе (ещё не закрыты)</h2><article class="card plain scroll">'
     ws = [r for r in work if r.get('sim')]
     if ws:
-        s += '<table><tr><th>Сетап</th><th>Что сработало</th><th>Вариант №1 уже взято</th><th>Вариант №2 уже взято</th><th>Вариант №3 уже взято</th></tr>' + ''.join(
-            '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (side(r), r['key'], esc(', '.join(h[0] for h in r['sim']['hits']) or '—'), rr(r['sim']['v1']['R']), rr(r['sim']['v2']['R']), rr(r['sim']['v3']['R'])) for r in ws) + '</table>'
+        s += '<table><tr><th>Сетап</th><th>Что сработало</th><th>Вариант №1 уже взято</th><th>Вариант №2 уже взято</th></tr>' + ''.join(
+            '<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (side(r), r['key'], esc(', '.join(h[0] for h in r['sim']['hits']) or '—'), rr(r['sim']['v1']['R']), rr(r['sim']['v2']['R'])) for r in ws) + '</table>'
     else:
         s += 'Нет.'
     s += '</article><h2>Счётчик сетапов</h2><article class="card plain"><table>' + ''.join('<tr><td>%s</td><td>%d</td></tr>' % x for x in (
