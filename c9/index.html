@@ -1,0 +1,1029 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="900"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#111827"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){})</script><title>Админка — База 9</title><style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1c2330;--mut:#687385;--line:#e3e6ec;--acc:#2962ff;--up:#089981;--dn:#f23645}
+@media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#e8ebf1;--mut:#97a1b3;--line:#2b323f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 16px 0;max-width:1100px;margin:0 auto}h1{font-size:22px;margin:0 0 4px}.stamp{color:var(--mut);font-size:14px;margin:0 0 12px}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+nav div{max-width:1100px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 12px}
+nav button{font:inherit;font-weight:600;white-space:nowrap;border:0;background:none;color:var(--mut);padding:8px 12px;border-radius:8px;cursor:pointer}
+nav button.on{background:var(--acc);color:#fff}nav button b{font-weight:600;opacity:.75}
+main{max-width:1100px;margin:0 auto;padding:16px}section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--up);border-radius:12px;padding:16px;margin:0 0 18px}
+.card.short{border-left-color:var(--dn)}.card.plain{border-left-color:var(--line)}
+h2{font-size:18px;margin:22px 0 10px}h3{font-size:18px;margin:0 0 8px}.tag{font-size:12px;letter-spacing:.04em;padding:2px 8px;border-radius:6px;background:var(--up);color:#fff;vertical-align:middle}
+.short .tag{background:var(--dn)}.lead{margin:0 0 8px}.note{margin:0 0 12px;padding:8px 12px;border-left:3px solid var(--line);color:var(--mut)}
+table{border-collapse:collapse;width:100%;margin:0 0 12px;font-size:15px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.kv th{font-weight:500;color:var(--mut);width:40%}td.pos,.pos{color:var(--up);font-weight:700}td.neg,.neg{color:var(--dn);font-weight:700}
+img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+.meta,footer{color:var(--mut);font-size:13px}.meta{margin:10px 0 0}footer{max-width:1100px;margin:0 auto;padding:0 16px 30px}
+ul{padding-left:20px;margin:0}li{margin:0 0 6px}.big{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.big div{flex:1 1 200px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}.big span{display:block;color:var(--mut);font-size:13px}.big b{font-size:24px}
+.hl{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 12px}.hl summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hl summary::-webkit-details-marker{display:none}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--up);flex:none;box-shadow:0 0 0 4px rgba(8,153,129,.18)}.hl.s1>summary .dot,.dot.s1{background:#f5a623;box-shadow:0 0 0 4px rgba(245,166,35,.2)}.hl.s2>summary .dot,.dot.s2{background:var(--dn);box-shadow:0 0 0 4px rgba(242,54,69,.2)}
+.hl small{font-weight:400;color:var(--mut)}.hl table{margin:0;font-size:14px}.hl td{padding:6px 14px}.hl td:first-child{white-space:nowrap}.hl .dot{display:inline-block;width:9px;height:9px;box-shadow:none;margin-right:8px}
+.who{display:flex;gap:6px;margin:0 0 12px}.who a{font-weight:700;text-decoration:none;color:var(--mut);padding:7px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card)}.who a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pic{display:block;margin:0 0 14px}
+.ind{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 12px}.ind .cap{display:block;color:var(--mut);font-size:13px;margin:0 0 4px}
+.chips{margin:0 0 10px}.lamp{display:inline-flex;align-items:center;font-weight:700;font-size:15px;margin:0 18px 4px 0;white-space:nowrap}.lamp i{width:14px;height:14px;border-radius:50%;margin-right:8px;flex:none}.lamp i.g{background:var(--up)}.lamp i.r{background:var(--dn)}.lamp.dim{opacity:.45;font-weight:500}.empty{color:var(--mut);padding:20px 0}.scroll{overflow-x:auto}
+</style></head><body>
+<header><p class="who"><a href="../">Сводка</a><a href="../top/">Рейтинг</a><a href="../s1/">Alpha #1</a><a href="../s2/">Alpha #2</a><a href="../s3/">Alpha #3</a><a href="../s4/">Alpha #4</a><a href="../s5/">Alpha #5</a><a href="../s6/">Alpha #6</a><a href="../s7/">Alpha #7</a><a href="../s8/">Alpha #8</a><a href="../s9/">Alpha #9</a><a href="../s10/">Alpha #10</a></p><h1>База 9 · Лимитка на 0,786</h1><p class="stamp">Обновлено 02.01 18:52 (UTC+1) · цена ETH 1513,04 · последний взгляд: 02.01 18:53</p><details id="hl" class="hl s0" data-t="1798912329762" data-s="0"><summary><span class="dot"></span><span id="hlt">Все системы работают</span><small id="hla"></small></summary><table><tr><td><span class="dot s0"></span>Сторож уровней</td><td>проверяет цену каждую минуту · последняя проверка в 18:51</td></tr><tr><td><span class="dot s0"></span>Цена с биржи</td><td>идёт без сбоев</td></tr><tr><td><span class="dot s0"></span>Взгляд на график</td><td>последний в 18:53 · сегодня 40 из 48</td></tr><tr><td><span class="dot s0"></span>Побудка взгляда</td><td>работает · следующий взгляд по будильнику в 19:50</td></tr><tr><td><span class="dot s0"></span>Telegram-бот</td><td>подключён</td></tr><tr><td><span id="sited" class="dot"></span>Сайт</td><td id="site"></td></tr></table></details></header>
+<nav><div><button data-t="work">В работе <b>1</b></button><button data-t="pot">Потенциальные <b>0</b></button><button data-t="noe">Без входа <b>99</b></button><button data-t="done">Отработали <b>35</b></button><button data-t="stats">Статистика</button><button data-t="rules">Условия</button><button data-t="about">Описание</button></div></nav><main>
+<section id="work"><article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1452,58, стоп 1415,17</h3>
+<a class="pic" href="img/long-1218-0340-1219-0915.png?v=29981871"><img loading="lazy" src="img/long-1218-0340-1219-0915.png?v=29981871" alt="ЛОНГ лимитом: 0,786 = 1452,58, стоп 1415,17"></a>
+<p class="note">Пятёрка 1415,17 → 1589,99. Ордер стоит с 20.12 13:18.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1452,58 · 22.12 07:41</td></tr><tr><th>Стоп</th><td class="">1415,17 (риск 37,41 = 2,58%)</td></tr><tr><th>Цель 100%</th><td class="">1627,40 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1735,44 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1910,26 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">в безубытке (1452,58)</td></tr><tr><th>Что сработало</th><td class="">цель 100% (31.12 01:36)</td></tr><tr><th>Сейчас на бумаге</th><td class="pos">+1,6 R при цене 1513,04</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято +1,2 R, в рынке 75% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято +1,2 R, в рынке 75% позиции</td></tr></table>
+<p class="meta">сетап long-1218-0340-1219-0915 · замечен 20.12 13:18 · обновлён 02.01 18:51</p></article><h2>Последние записи монитора</h2><article class="card plain"><ul><li>02.01 18:53 Alpha #2 (S153): пропуск (в A пяти волн нет; C = 0,65 от A). S152: отскок 0,58, до 0,618=1512,07 — 2,35. L154: пятая идёт, не готова. S150 (0,25) ждёт. S131 +2,7 R. Телеграм выключен. Таймер 60 мин.</li><li>02.01 18:53 ПЛАН ШОРТ S153 (второй вход) сдвинут: слом 1498,30, стоп 1509,72 (1 R = 11,42), цели 1464,92 (2,9 R) / 1437,23 (5,3 R). До отмены 1515,40 — 5,7.</li><li>02.01 18:53 пробит 1507,95 (18:49, хай 1509,72): C отскока S153 обновил хай, входа не было (слом 1498,30 не пробит, лоу после хая 1507,18). Цена 1507,7.</li><li>02.01 18:41 L154: пятая волна вверх вышла за третью (9,2 / 29,2 / 20,4), поворота нет — не готова; поворот — слом 1498,30. S152: отскок 0,56, до 0,618=1512,07 — 4,1. S150 (0,23) ждёт. S131 +2,8 R. Таймер 45 мин.</li><li>02.01 18:41 Alpha #2 (S153): пропуск (в A пяти волн нет; C = 0,60 от A). Alpha #3 (S153): лимит 1498,29 в работе, стоп 1515,40. Телеграм выключен — не слал.</li></ul></article><h2>Уровни под наблюдением</h2><article class="card plain">выше 1660,00 · выше 1630,00 · выше 1597,19 · выше 1569,11 · выше 1537,70 · ниже 1498,30 · ниже 1487,52 · ниже 1470,60 · ниже 1464,92 · ниже 1437,23 · ниже 1413,52</article></section>
+<section id="pot"><p class="empty">Сейчас потенциальных сетапов нет.</p></section>
+<section id="noe"><article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1544,59, стоп 1553,18</h3>
+<a class="pic" href="img/short-0102-0238-0102-0627.png?v=29981648"><img loading="lazy" src="img/short-0102-0238-0102-0627.png?v=29981648" alt="ШОРТ лимитом: 0,786 = 1544,59, стоп 1553,18"></a>
+<p class="lead">Снят без входа 02.01 15:08</p>
+<p class="note">Пятёрка 1553,18 → 1513,02. Ордер стоит с 02.01 12:47. Ордер снят 02.01 15:08: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1544,59</td></tr><tr><th>Стоп</th><td class="">1553,18 (риск 8,59 = 0,56%)</td></tr><tr><th>Цель 100%</th><td class="">1504,43 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1479,61 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1439,45 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-0102-0238-0102-0627 · замечен 02.01 12:47 · обновлён 02.01 15:08</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1521,59, стоп 1517,21</h3>
+<a class="pic" href="img/long-0102-0851-0102-1312.png?v=29981648"><img loading="lazy" src="img/long-0102-0851-0102-1312.png?v=29981648" alt="ЛОНГ лимитом: 0,786 = 1521,59, стоп 1517,21"></a>
+<p class="lead">Снят без входа 02.01 15:06</p>
+<p class="note">Пятёрка 1517,21 → 1537,70. Ордер стоит с 02.01 13:39. Не взят: до стопа 0,29% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1521,59 · 02.01 15:06</td></tr><tr><th>Стоп</th><td class="">1517,21 (риск 4,38 = 0,29%)</td></tr><tr><th>Цель 100%</th><td class="">1542,08 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1554,74 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1575,23 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-0102-0851-0102-1312 · замечен 02.01 13:39 · обновлён 02.01 15:08</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1516,96, стоп 1513,02</h3>
+<a class="pic" href="img/long-0102-0627-0102-0711.png?v=29981483"><img loading="lazy" src="img/long-0102-0627-0102-0711.png?v=29981483" alt="ЛОНГ лимитом: 0,786 = 1516,96, стоп 1513,02"></a>
+<p class="lead">Снят без входа 02.01 12:23</p>
+<p class="note">Пятёрка 1513,02 → 1531,41. Ордер стоит с 02.01 07:28. Ордер снят 02.01 12:23: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1516,96</td></tr><tr><th>Стоп</th><td class="">1513,02 (риск 3,94 = 0,26%)</td></tr><tr><th>Цель 100%</th><td class="">1535,35 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1546,72 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1565,11 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-0102-0627-0102-0711 · замечен 02.01 07:28 · обновлён 02.01 12:23</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1520,23, стоп 1517,21</h3>
+<a class="pic" href="img/long-0102-0851-0102-1117.png?v=29981483"><img loading="lazy" src="img/long-0102-0851-0102-1117.png?v=29981483" alt="ЛОНГ лимитом: 0,786 = 1520,23, стоп 1517,21"></a>
+<p class="lead">Снят без входа 02.01 12:23</p>
+<p class="note">Пятёрка 1517,21 → 1531,30. Ордер стоит с 02.01 11:54. Ордер снят 02.01 12:23: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1520,23</td></tr><tr><th>Стоп</th><td class="">1517,21 (риск 3,02 = 0,20%)</td></tr><tr><th>Цель 100%</th><td class="">1534,32 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1543,03 (+7,5 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1557,12 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-0102-0851-0102-1117 · замечен 02.01 11:54 · обновлён 02.01 12:23</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1607,60, стоп 1630,00</h3>
+<a class="pic" href="img/short-0101-1807-0102-0125.png?v=29981127"><img loading="lazy" src="img/short-0101-1807-0102-0125.png?v=29981127" alt="ШОРТ лимитом: 0,786 = 1607,60, стоп 1630,00"></a>
+<p class="lead">Снят без входа 02.01 06:27</p>
+<p class="note">Пятёрка 1630,00 → 1525,35. Ордер стоит с 02.01 02:08. Ордер снят 02.01 06:27: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1607,60</td></tr><tr><th>Стоп</th><td class="">1630,00 (риск 22,40 = 1,39%)</td></tr><tr><th>Цель 100%</th><td class="">1502,95 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1438,28 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1333,63 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-0101-1807-0102-0125 · замечен 02.01 02:08 · обновлён 02.01 06:27</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1615,18, стоп 1630,00</h3>
+<a class="pic" href="img/short-0101-1807-0101-2240.png?v=29980722"><img loading="lazy" src="img/short-0101-1807-0101-2240.png?v=29980722" alt="ШОРТ лимитом: 0,786 = 1615,18, стоп 1630,00"></a>
+<p class="lead">Снят без входа 01.01 23:42</p>
+<p class="note">Пятёрка 1630,00 → 1560,74. Ордер стоит с 01.01 23:24. Ордер снят 01.01 23:42: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1615,18</td></tr><tr><th>Стоп</th><td class="">1630,00 (риск 14,82 = 0,92%)</td></tr><tr><th>Цель 100%</th><td class="">1545,92 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1503,12 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1433,86 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-0101-1807-0101-2240 · замечен 01.01 23:24 · обновлён 01.01 23:42</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1642,30, стоп 1660,00</h3>
+<a class="pic" href="img/short-1231-0224-1231-1856.png?v=29980638"><img loading="lazy" src="img/short-1231-0224-1231-1856.png?v=29980638" alt="ШОРТ лимитом: 0,786 = 1642,30, стоп 1660,00"></a>
+<p class="lead">Снят без входа 01.01 22:18</p>
+<p class="note">Пятёрка 1660,00 → 1577,31. Ордер стоит с 31.12 22:24. Ордер снят 01.01 22:18: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1642,30</td></tr><tr><th>Стоп</th><td class="">1660,00 (риск 17,70 = 1,08%)</td></tr><tr><th>Цель 100%</th><td class="">1559,61 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1508,51 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1425,82 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1231-0224-1231-1856 · замечен 31.12 22:24 · обновлён 01.01 22:18</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1595,84, стоп 1587,36</h3>
+<a class="pic" href="img/long-0101-0540-0101-1434.png?v=29980387"><img loading="lazy" src="img/long-0101-0540-0101-1434.png?v=29980387" alt="ЛОНГ лимитом: 0,786 = 1595,84, стоп 1587,36"></a>
+<p class="lead">Снят без входа 01.01 18:07</p>
+<p class="note">Пятёрка 1587,36 → 1627,00. Ордер стоит с 01.01 15:11. Ордер снят 01.01 18:07: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1595,84</td></tr><tr><th>Стоп</th><td class="">1587,36 (риск 8,48 = 0,53%)</td></tr><tr><th>Цель 100%</th><td class="">1635,48 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1659,98 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1699,62 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-0101-0540-0101-1434 · замечен 01.01 15:11 · обновлён 01.01 18:07</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1602,75, стоп 1597,19</h3>
+<a class="pic" href="img/long-0101-1534-0101-1718.png?v=29980387"><img loading="lazy" src="img/long-0101-1534-0101-1718.png?v=29980387" alt="ЛОНГ лимитом: 0,786 = 1602,75, стоп 1597,19"></a>
+<p class="lead">Снят без входа 01.01 18:07</p>
+<p class="note">Пятёрка 1597,19 → 1623,19. Ордер стоит с 01.01 17:35. Ордер снят 01.01 18:07: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1602,75</td></tr><tr><th>Стоп</th><td class="">1597,19 (риск 5,56 = 0,35%)</td></tr><tr><th>Цель 100%</th><td class="">1628,75 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1644,82 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1670,82 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-0101-1534-0101-1718 · замечен 01.01 17:35 · обновлён 01.01 18:07</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1602,17, стоп 1597,19</h3>
+<a class="pic" href="img/long-0101-1534-0101-1620.png?v=29980332"><img loading="lazy" src="img/long-0101-1534-0101-1620.png?v=29980332" alt="ЛОНГ лимитом: 0,786 = 1602,17, стоп 1597,19"></a>
+<p class="lead">Снят без входа 01.01 17:12</p>
+<p class="note">Пятёрка 1597,19 → 1620,45. Ордер стоит с 01.01 17:05. Ордер снят 01.01 17:12: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1602,17</td></tr><tr><th>Стоп</th><td class="">1597,19 (риск 4,98 = 0,31%)</td></tr><tr><th>Цель 100%</th><td class="">1625,43 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1639,80 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1663,06 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-0101-1534-0101-1620 · замечен 01.01 17:05 · обновлён 01.01 17:12</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1594,85, стоп 1587,36</h3>
+<a class="pic" href="img/long-0101-0540-0101-1200.png?v=29980163"><img loading="lazy" src="img/long-0101-0540-0101-1200.png?v=29980163" alt="ЛОНГ лимитом: 0,786 = 1594,85, стоп 1587,36"></a>
+<p class="lead">Снят без входа 01.01 14:23</p>
+<p class="note">Пятёрка 1587,36 → 1622,34. Ордер стоит с 01.01 13:24. Ордер снят 01.01 14:23: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1594,85</td></tr><tr><th>Стоп</th><td class="">1587,36 (риск 7,49 = 0,47%)</td></tr><tr><th>Цель 100%</th><td class="">1629,83 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1651,45 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1686,43 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-0101-0540-0101-1200 · замечен 01.01 13:24 · обновлён 01.01 14:23</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1584,54, стоп 1577,31</h3>
+<a class="pic" href="img/long-1231-1856-1231-2320.png?v=29979938"><img loading="lazy" src="img/long-1231-1856-1231-2320.png?v=29979938" alt="ЛОНГ лимитом: 0,786 = 1584,54, стоп 1577,31"></a>
+<p class="lead">Снят без входа 01.01 10:38</p>
+<p class="note">Пятёрка 1577,31 → 1611,11. Ордер стоит с 01.01 01:08. Ордер снят 01.01 10:38: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1584,54</td></tr><tr><th>Стоп</th><td class="">1577,31 (риск 7,23 = 0,46%)</td></tr><tr><th>Цель 100%</th><td class="">1618,34 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1639,23 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1673,03 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1231-1856-1231-2320 · замечен 01.01 01:08 · обновлён 01.01 10:38</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1588,41, стоп 1586,06</h3>
+<a class="pic" href="img/long-0101-0243-0101-0402.png?v=29979949"><img loading="lazy" src="img/long-0101-0243-0101-0402.png?v=29979949" alt="ЛОНГ лимитом: 0,786 = 1588,41, стоп 1586,06"></a>
+<p class="lead">Снят без входа 01.01 05:40</p>
+<p class="note">Пятёрка 1586,06 → 1597,03. Ордер стоит с 01.01 05:08. Не взят: до стопа 0,15% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1588,41 · 01.01 05:40</td></tr><tr><th>Стоп</th><td class="">1586,06 (риск 2,35 = 0,15%)</td></tr><tr><th>Цель 100%</th><td class="">1599,38 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1606,16 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1617,13 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-0101-0243-0101-0402 · замечен 01.01 05:08 · обновлён 01.01 10:49</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1484,64, стоп 1446,20</h3>
+<a class="pic" href="img/long-1222-0804-1225-1135.png?v=29977956"><img loading="lazy" src="img/long-1222-0804-1225-1135.png?v=29977956" alt="ЛОНГ лимитом: 0,786 = 1484,64, стоп 1446,20"></a>
+<p class="lead">Снят без входа 31.12 01:36</p>
+<p class="note">Пятёрка 1446,20 → 1625,81. Ордер стоит с 26.12 04:58. Ордер снят 31.12 01:36: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1484,64</td></tr><tr><th>Стоп</th><td class="">1446,20 (риск 38,44 = 2,59%)</td></tr><tr><th>Цель 100%</th><td class="">1664,25 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1775,25 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1954,86 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1222-0804-1225-1135 · замечен 26.12 04:58 · обновлён 31.12 01:36</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1539,98, стоп 1524,08</h3>
+<a class="pic" href="img/long-1229-2039-1230-1518.png?v=29977916"><img loading="lazy" src="img/long-1229-2039-1230-1518.png?v=29977916" alt="ЛОНГ лимитом: 0,786 = 1539,98, стоп 1524,08"></a>
+<p class="lead">Снят без входа 31.12 00:56</p>
+<p class="note">Пятёрка 1524,08 → 1598,36. Ордер стоит с 30.12 15:42. Ордер снят 31.12 00:56: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1539,98</td></tr><tr><th>Стоп</th><td class="">1524,08 (риск 15,90 = 1,03%)</td></tr><tr><th>Цель 100%</th><td class="">1614,26 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1660,17 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1734,45 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1229-2039-1230-1518 · замечен 30.12 15:42 · обновлён 31.12 00:56</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1555,34, стоп 1549,48</h3>
+<a class="pic" href="img/long-1230-1913-1230-2246.png?v=29977810"><img loading="lazy" src="img/long-1230-1913-1230-2246.png?v=29977810" alt="ЛОНГ лимитом: 0,786 = 1555,34, стоп 1549,48"></a>
+<p class="lead">Снят без входа 30.12 23:10</p>
+<p class="note">Пятёрка 1549,48 → 1576,86. Ордер стоит с 30.12 23:08. Ордер снят 30.12 23:10: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1555,34</td></tr><tr><th>Стоп</th><td class="">1549,48 (риск 5,86 = 0,38%)</td></tr><tr><th>Цель 100%</th><td class="">1582,72 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1599,64 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1627,02 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1230-1913-1230-2246 · замечен 30.12 23:08 · обновлён 30.12 23:10</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1586,78, стоп 1590,75</h3>
+<a class="pic" href="img/short-1230-1221-1230-1421.png?v=29977336"><img loading="lazy" src="img/short-1230-1221-1230-1421.png?v=29977336" alt="ШОРТ лимитом: 0,786 = 1586,78, стоп 1590,75"></a>
+<p class="lead">Снят без входа 30.12 15:15</p>
+<p class="note">Пятёрка 1590,75 → 1572,20. Ордер стоит с 30.12 14:22. Не взят: до стопа 0,25% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1586,78 · 30.12 15:15</td></tr><tr><th>Стоп</th><td class="">1590,75 (риск 3,97 = 0,25%)</td></tr><tr><th>Цель 100%</th><td class="">1568,23 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1556,77 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1538,22 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1230-1221-1230-1421 · замечен 30.12 14:22 · обновлён 30.12 15:16</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1586,89, стоп 1590,75</h3>
+<a class="pic" href="img/short-1230-1221-1230-1314.png?v=29977281"><img loading="lazy" src="img/short-1230-1221-1230-1314.png?v=29977281" alt="ШОРТ лимитом: 0,786 = 1586,89, стоп 1590,75"></a>
+<p class="lead">Снят без входа 30.12 14:21</p>
+<p class="note">Пятёрка 1590,75 → 1572,72. Ордер стоит с 30.12 13:58. Ордер снят 30.12 14:21: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1586,89</td></tr><tr><th>Стоп</th><td class="">1590,75 (риск 3,86 = 0,24%)</td></tr><tr><th>Цель 100%</th><td class="">1568,86 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1557,72 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1539,69 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1230-1221-1230-1314 · замечен 30.12 13:58 · обновлён 30.12 14:21</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1574,79, стоп 1570,45</h3>
+<a class="pic" href="img/long-1230-1136-1230-1221.png?v=29977359"><img loading="lazy" src="img/long-1230-1136-1230-1221.png?v=29977359" alt="ЛОНГ лимитом: 0,786 = 1574,79, стоп 1570,45"></a>
+<p class="lead">Снят без входа 30.12 13:14</p>
+<p class="note">Пятёрка 1570,45 → 1590,75. Ордер стоит с 30.12 12:49. Не взят: до стопа 0,28% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1574,79 · 30.12 13:14</td></tr><tr><th>Стоп</th><td class="">1570,45 (риск 4,34 = 0,28%)</td></tr><tr><th>Цель 100%</th><td class="">1595,09 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1607,64 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1627,94 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1230-1136-1230-1221 · замечен 30.12 12:49 · обновлён 30.12 15:39</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1569,45, стоп 1565,39</h3>
+<a class="pic" href="img/long-1230-0832-1230-1002.png?v=29977161"><img loading="lazy" src="img/long-1230-0832-1230-1002.png?v=29977161" alt="ЛОНГ лимитом: 0,786 = 1569,45, стоп 1565,39"></a>
+<p class="lead">Снят без входа 30.12 12:21</p>
+<p class="note">Пятёрка 1565,39 → 1584,35. Ордер стоит с 30.12 10:03. Ордер снят 30.12 12:21: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1569,45</td></tr><tr><th>Стоп</th><td class="">1565,39 (риск 4,06 = 0,26%)</td></tr><tr><th>Цель 100%</th><td class="">1588,41 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1600,13 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1619,09 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1230-0832-1230-1002 · замечен 30.12 10:03 · обновлён 30.12 12:21</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1536,29, стоп 1524,08</h3>
+<a class="pic" href="img/long-1229-2039-1230-0730.png?v=29977021"><img loading="lazy" src="img/long-1229-2039-1230-0730.png?v=29977021" alt="ЛОНГ лимитом: 0,786 = 1536,29, стоп 1524,08"></a>
+<p class="lead">Снят без входа 30.12 10:01</p>
+<p class="note">Пятёрка 1524,08 → 1581,13. Ордер стоит с 30.12 08:03. Ордер снят 30.12 10:01: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1536,29</td></tr><tr><th>Стоп</th><td class="">1524,08 (риск 12,21 = 0,79%)</td></tr><tr><th>Цель 100%</th><td class="">1593,34 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1628,60 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1685,65 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1229-2039-1230-0730 · замечен 30.12 08:03 · обновлён 30.12 10:01</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1577,76, стоп 1581,13</h3>
+<a class="pic" href="img/short-1230-0730-1230-0832.png?v=29977021"><img loading="lazy" src="img/short-1230-0730-1230-0832.png?v=29977021" alt="ШОРТ лимитом: 0,786 = 1577,76, стоп 1581,13"></a>
+<p class="lead">Снят без входа 30.12 09:21</p>
+<p class="note">Пятёрка 1581,13 → 1565,39. Ордер стоит с 30.12 08:41. Не взят: до стопа 0,21% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1577,76 · 30.12 09:21</td></tr><tr><th>Стоп</th><td class="">1581,13 (риск 3,37 = 0,21%)</td></tr><tr><th>Цель 100%</th><td class="">1562,02 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1552,29 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1536,55 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1230-0730-1230-0832 · замечен 30.12 08:41 · обновлён 30.12 10:01</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1529,89, стоп 1524,08</h3>
+<a class="pic" href="img/long-1229-2039-1230-0412.png?v=29976786"><img loading="lazy" src="img/long-1229-2039-1230-0412.png?v=29976786" alt="ЛОНГ лимитом: 0,786 = 1529,89, стоп 1524,08"></a>
+<p class="lead">Снят без входа 30.12 06:06</p>
+<p class="note">Пятёрка 1524,08 → 1551,21. Ордер стоит с 30.12 04:51. Ордер снят 30.12 06:06: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1529,89</td></tr><tr><th>Стоп</th><td class="">1524,08 (риск 5,81 = 0,38%)</td></tr><tr><th>Цель 100%</th><td class="">1557,02 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1573,79 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1600,92 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1229-2039-1230-0412 · замечен 30.12 04:51 · обновлён 30.12 06:06</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1537,53, стоп 1534,11</h3>
+<a class="pic" href="img/long-1230-0209-1230-0328.png?v=29976723"><img loading="lazy" src="img/long-1230-0209-1230-0328.png?v=29976723" alt="ЛОНГ лимитом: 0,786 = 1537,53, стоп 1534,11"></a>
+<p class="lead">Снят без входа 30.12 03:48</p>
+<p class="note">Пятёрка 1534,11 → 1550,09. Ордер стоит с 30.12 03:36. Не взят: до стопа 0,22% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1537,53 · 30.12 03:48</td></tr><tr><th>Стоп</th><td class="">1534,11 (риск 3,42 = 0,22%)</td></tr><tr><th>Цель 100%</th><td class="">1553,51 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1563,39 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1579,37 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1230-0209-1230-0328 · замечен 30.12 03:36 · обновлён 30.12 05:03</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1536,92, стоп 1534,11</h3>
+<a class="pic" href="img/long-1230-0209-1230-0242.png?v=29976626"><img loading="lazy" src="img/long-1230-0209-1230-0242.png?v=29976626" alt="ЛОНГ лимитом: 0,786 = 1536,92, стоп 1534,11"></a>
+<p class="lead">Снят без входа 30.12 03:26</p>
+<p class="note">Пятёрка 1534,11 → 1547,22. Ордер стоит с 30.12 03:01. Ордер снят 30.12 03:26: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1536,92</td></tr><tr><th>Стоп</th><td class="">1534,11 (риск 2,81 = 0,18%)</td></tr><tr><th>Цель 100%</th><td class="">1550,03 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1558,13 (+7,5 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1571,24 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1230-0209-1230-0242 · замечен 30.12 03:01 · обновлён 30.12 03:26</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1528,41, стоп 1524,08</h3>
+<a class="pic" href="img/long-1229-2039-1229-2323.png?v=29976580"><img loading="lazy" src="img/long-1229-2039-1229-2323.png?v=29976580" alt="ЛОНГ лимитом: 0,786 = 1528,41, стоп 1524,08"></a>
+<p class="lead">Снят без входа 30.12 02:40</p>
+<p class="note">Пятёрка 1524,08 → 1544,33. Ордер стоит с 29.12 23:36. Ордер снят 30.12 02:40: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1528,41</td></tr><tr><th>Стоп</th><td class="">1524,08 (риск 4,33 = 0,28%)</td></tr><tr><th>Цель 100%</th><td class="">1548,66 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1561,17 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1581,42 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1229-2039-1229-2323 · замечен 29.12 23:36 · обновлён 30.12 02:40</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1576,44, стоп 1587,95</h3>
+<a class="pic" href="img/short-1229-0443-1229-1622.png?v=29976108"><img loading="lazy" src="img/short-1229-0443-1229-1622.png?v=29976108" alt="ШОРТ лимитом: 0,786 = 1576,44, стоп 1587,95"></a>
+<p class="lead">Снят без входа 29.12 18:48</p>
+<p class="note">Пятёрка 1587,95 → 1534,16. Ордер стоит с 29.12 16:42. Ордер снят 29.12 18:48: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1576,44</td></tr><tr><th>Стоп</th><td class="">1587,95 (риск 11,51 = 0,73%)</td></tr><tr><th>Цель 100%</th><td class="">1522,65 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1489,41 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1435,62 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1229-0443-1229-1622 · замечен 29.12 16:42 · обновлён 29.12 18:48</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1537,64, стоп 1534,16</h3>
+<a class="pic" href="img/long-1229-1622-1229-1640.png?v=29976108"><img loading="lazy" src="img/long-1229-1622-1229-1640.png?v=29976108" alt="ЛОНГ лимитом: 0,786 = 1537,64, стоп 1534,16"></a>
+<p class="lead">Снят без входа 29.12 17:11</p>
+<p class="note">Пятёрка 1534,16 → 1550,40. Ордер стоит с 29.12 17:07. Не взят: до стопа 0,23% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1537,64 · 29.12 17:11</td></tr><tr><th>Стоп</th><td class="">1534,16 (риск 3,48 = 0,23%)</td></tr><tr><th>Цель 100%</th><td class="">1553,88 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1563,92 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1580,16 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1229-1622-1229-1640 · замечен 29.12 17:07 · обновлён 29.12 18:48</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1546,37, стоп 1542,07</h3>
+<a class="pic" href="img/long-1229-1445-1229-1533.png?v=29975961"><img loading="lazy" src="img/long-1229-1445-1229-1533.png?v=29975961" alt="ЛОНГ лимитом: 0,786 = 1546,37, стоп 1542,07"></a>
+<p class="lead">Снят без входа 29.12 16:07</p>
+<p class="note">Пятёрка 1542,07 → 1562,17. Ордер стоит с 29.12 15:40. Не взят: до стопа 0,28% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1546,37 · 29.12 16:07</td></tr><tr><th>Стоп</th><td class="">1542,07 (риск 4,30 = 0,28%)</td></tr><tr><th>Цель 100%</th><td class="">1566,47 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1578,89 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1598,99 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1229-1445-1229-1533 · замечен 29.12 15:40 · обновлён 29.12 16:21</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1577,39, стоп 1586,41</h3>
+<a class="pic" href="img/short-1229-0636-1229-0907.png?v=29975860"><img loading="lazy" src="img/short-1229-0636-1229-0907.png?v=29975860" alt="ШОРТ лимитом: 0,786 = 1577,39, стоп 1586,41"></a>
+<p class="lead">Снят без входа 29.12 14:40</p>
+<p class="note">Пятёрка 1586,41 → 1544,24. Ордер стоит с 29.12 09:29. Ордер снят 29.12 14:40: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1577,39</td></tr><tr><th>Стоп</th><td class="">1586,41 (риск 9,02 = 0,57%)</td></tr><tr><th>Цель 100%</th><td class="">1535,22 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1509,16 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1466,99 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1229-0636-1229-0907 · замечен 29.12 09:29 · обновлён 29.12 14:40</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1559,55, стоп 1552,50</h3>
+<a class="pic" href="img/long-1228-2333-1229-0211.png?v=29975263"><img loading="lazy" src="img/long-1228-2333-1229-0211.png?v=29975263" alt="ЛОНГ лимитом: 0,786 = 1559,55, стоп 1552,50"></a>
+<p class="lead">Снят без входа 29.12 04:43</p>
+<p class="note">Пятёрка 1552,50 → 1585,46. Ордер стоит с 29.12 03:11. Ордер снят 29.12 04:43: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1559,55</td></tr><tr><th>Стоп</th><td class="">1552,50 (риск 7,05 = 0,45%)</td></tr><tr><th>Цель 100%</th><td class="">1592,51 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1612,88 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1645,84 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1228-2333-1229-0211 · замечен 29.12 03:11 · обновлён 29.12 04:43</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1581,08, стоп 1585,46</h3>
+<a class="pic" href="img/short-1229-0211-1229-0313.png?v=29975263"><img loading="lazy" src="img/short-1229-0211-1229-0313.png?v=29975263" alt="ШОРТ лимитом: 0,786 = 1581,08, стоп 1585,46"></a>
+<p class="lead">Снят без входа 29.12 04:31</p>
+<p class="note">Пятёрка 1585,46 → 1565,00. Ордер стоит с 29.12 03:35. Не взят: до стопа 0,28% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1581,08 · 29.12 04:31</td></tr><tr><th>Стоп</th><td class="">1585,46 (риск 4,38 = 0,28%)</td></tr><tr><th>Цель 100%</th><td class="">1560,62 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1547,98 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1527,52 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1229-0211-1229-0313 · замечен 29.12 03:35 · обновлён 29.12 04:43</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1558,39, стоп 1552,50</h3>
+<a class="pic" href="img/long-1228-2333-1229-0046.png?v=29975111"><img loading="lazy" src="img/long-1228-2333-1229-0046.png?v=29975111" alt="ЛОНГ лимитом: 0,786 = 1558,39, стоп 1552,50"></a>
+<p class="lead">Снят без входа 29.12 02:11</p>
+<p class="note">Пятёрка 1552,50 → 1580,02. Ордер стоит с 29.12 01:13. Ордер снят 29.12 02:11: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1558,39</td></tr><tr><th>Стоп</th><td class="">1552,50 (риск 5,89 = 0,38%)</td></tr><tr><th>Цель 100%</th><td class="">1585,91 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1602,92 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1630,44 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1228-2333-1229-0046 · замечен 29.12 01:13 · обновлён 29.12 02:11</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1531,45, стоп 1521,63</h3>
+<a class="pic" href="img/long-1228-0845-1228-2221.png?v=29975010"><img loading="lazy" src="img/long-1228-0845-1228-2221.png?v=29975010" alt="ЛОНГ лимитом: 0,786 = 1531,45, стоп 1521,63"></a>
+<p class="lead">Снят без входа 29.12 00:30</p>
+<p class="note">Пятёрка 1521,63 → 1567,50. Ордер стоит с 28.12 22:47. Ордер снят 29.12 00:30: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1531,45</td></tr><tr><th>Стоп</th><td class="">1521,63 (риск 9,82 = 0,64%)</td></tr><tr><th>Цель 100%</th><td class="">1577,32 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1605,67 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1651,54 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1228-0845-1228-2221 · замечен 28.12 22:47 · обновлён 29.12 00:30</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1543,59, стоп 1539,41</h3>
+<a class="pic" href="img/long-1228-1956-1228-2125.png?v=29974866"><img loading="lazy" src="img/long-1228-1956-1228-2125.png?v=29974866" alt="ЛОНГ лимитом: 0,786 = 1543,59, стоп 1539,41"></a>
+<p class="lead">Снят без входа 28.12 22:06</p>
+<p class="note">Пятёрка 1539,41 → 1558,94. Ордер стоит с 28.12 21:46. Ордер снят 28.12 22:06: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1543,59</td></tr><tr><th>Стоп</th><td class="">1539,41 (риск 4,18 = 0,27%)</td></tr><tr><th>Цель 100%</th><td class="">1563,12 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1575,19 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1594,72 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1228-1956-1228-2125 · замечен 28.12 21:46 · обновлён 28.12 22:06</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1535,88, стоп 1532,38</h3>
+<a class="pic" href="img/long-1228-1726-1228-1801.png?v=29974782"><img loading="lazy" src="img/long-1228-1726-1228-1801.png?v=29974782" alt="ЛОНГ лимитом: 0,786 = 1535,88, стоп 1532,38"></a>
+<p class="lead">Снят без входа 28.12 20:42</p>
+<p class="note">Пятёрка 1532,38 → 1548,73. Ордер стоит с 28.12 18:09. Ордер снят 28.12 20:42: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1535,88</td></tr><tr><th>Стоп</th><td class="">1532,38 (риск 3,50 = 0,23%)</td></tr><tr><th>Цель 100%</th><td class="">1552,23 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1562,33 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1578,68 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1228-1726-1228-1801 · замечен 28.12 18:09 · обновлён 28.12 20:42</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1547,14, стоп 1548,73</h3>
+<a class="pic" href="img/short-1228-1801-1228-1904.png?v=29974719"><img loading="lazy" src="img/short-1228-1801-1228-1904.png?v=29974719" alt="ШОРТ лимитом: 0,786 = 1547,14, стоп 1548,73"></a>
+<p class="lead">Снят без входа 28.12 19:39</p>
+<p class="note">Пятёрка 1548,73 → 1541,31. Ордер стоит с 28.12 19:26. Ордер снят 28.12 19:39: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1547,14</td></tr><tr><th>Стоп</th><td class="">1548,73 (риск 1,59 = 0,10%)</td></tr><tr><th>Цель 100%</th><td class="">1539,72 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1535,13 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1527,71 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1228-1801-1228-1904 · замечен 28.12 19:26 · обновлён 28.12 19:39</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1547,65, стоп 1551,81</h3>
+<a class="pic" href="img/short-1228-1631-1228-1726.png?v=29974800"><img loading="lazy" src="img/short-1228-1631-1228-1726.png?v=29974800" alt="ШОРТ лимитом: 0,786 = 1547,65, стоп 1551,81"></a>
+<p class="lead">Снят без входа 28.12 17:59</p>
+<p class="note">Пятёрка 1551,81 → 1532,38. Ордер стоит с 28.12 17:46. Не взят: до стопа 0,27% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1547,65 · 28.12 17:59</td></tr><tr><th>Стоп</th><td class="">1551,81 (риск 4,16 = 0,27%)</td></tr><tr><th>Цель 100%</th><td class="">1528,22 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1516,21 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1496,78 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1228-1631-1228-1726 · замечен 28.12 17:46 · обновлён 28.12 21:00</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1537,14, стоп 1533,15</h3>
+<a class="pic" href="img/long-1228-1536-1228-1631.png?v=29974586"><img loading="lazy" src="img/long-1228-1536-1228-1631.png?v=29974586" alt="ЛОНГ лимитом: 0,786 = 1537,14, стоп 1533,15"></a>
+<p class="lead">Снят без входа 28.12 17:19</p>
+<p class="note">Пятёрка 1533,15 → 1551,81. Ордер стоит с 28.12 16:51. Не взят: до стопа 0,26% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1537,14 · 28.12 17:19</td></tr><tr><th>Стоп</th><td class="">1533,15 (риск 3,99 = 0,26%)</td></tr><tr><th>Цель 100%</th><td class="">1555,80 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1567,33 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1585,99 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1228-1536-1228-1631 · замечен 28.12 16:51 · обновлён 28.12 17:26</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1548,40, стоп 1552,55</h3>
+<a class="pic" href="img/short-1228-1437-1228-1536.png?v=29974620"><img loading="lazy" src="img/short-1228-1437-1228-1536.png?v=29974620" alt="ШОРТ лимитом: 0,786 = 1548,40, стоп 1552,55"></a>
+<p class="lead">Снят без входа 28.12 16:30</p>
+<p class="note">Пятёрка 1552,55 → 1533,15. Ордер стоит с 28.12 16:05. Не взят: до стопа 0,27% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1548,40 · 28.12 16:30</td></tr><tr><th>Стоп</th><td class="">1552,55 (риск 4,15 = 0,27%)</td></tr><tr><th>Цель 100%</th><td class="">1529,00 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1517,01 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1497,61 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1228-1437-1228-1536 · замечен 28.12 16:05 · обновлён 28.12 18:00</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1526,28, стоп 1521,63</h3>
+<a class="pic" href="img/long-1228-0845-1228-1212.png?v=29974401"><img loading="lazy" src="img/long-1228-0845-1228-1212.png?v=29974401" alt="ЛОНГ лимитом: 0,786 = 1526,28, стоп 1521,63"></a>
+<p class="lead">Снят без входа 28.12 14:21</p>
+<p class="note">Пятёрка 1521,63 → 1543,36. Ордер стоит с 28.12 12:57. Ордер снят 28.12 14:21: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1526,28</td></tr><tr><th>Стоп</th><td class="">1521,63 (риск 4,65 = 0,30%)</td></tr><tr><th>Цель 100%</th><td class="">1548,01 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1561,44 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1583,17 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1228-0845-1228-1212 · замечен 28.12 12:57 · обновлён 28.12 14:21</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1525,38, стоп 1521,63</h3>
+<a class="pic" href="img/long-1228-0845-1228-0945.png?v=29974264"><img loading="lazy" src="img/long-1228-0845-1228-0945.png?v=29974264" alt="ЛОНГ лимитом: 0,786 = 1525,38, стоп 1521,63"></a>
+<p class="lead">Снят без входа 28.12 12:04</p>
+<p class="note">Пятёрка 1521,63 → 1539,13. Ордер стоит с 28.12 10:06. Ордер снят 28.12 12:04: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1525,38</td></tr><tr><th>Стоп</th><td class="">1521,63 (риск 3,75 = 0,25%)</td></tr><tr><th>Цель 100%</th><td class="">1542,88 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1553,70 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1571,20 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1228-0845-1228-0945 · замечен 28.12 10:06 · обновлён 28.12 12:04</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1604,72, стоп 1618,00</h3>
+<a class="pic" href="img/short-1227-1858-1228-0406.png?v=29973856"><img loading="lazy" src="img/short-1227-1858-1228-0406.png?v=29973856" alt="ШОРТ лимитом: 0,786 = 1604,72, стоп 1618,00"></a>
+<p class="lead">Снят без входа 28.12 05:16</p>
+<p class="note">Пятёрка 1618,00 → 1555,95. Ордер стоит с 28.12 04:42. Ордер снят 28.12 05:16: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1604,72</td></tr><tr><th>Стоп</th><td class="">1618,00 (риск 13,28 = 0,83%)</td></tr><tr><th>Цель 100%</th><td class="">1542,67 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1504,32 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1442,27 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1227-1858-1228-0406 · замечен 28.12 04:42 · обновлён 28.12 05:16</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1558,23, стоп 1555,95</h3>
+<a class="pic" href="img/long-1228-0406-1228-0452.png?v=29973857"><img loading="lazy" src="img/long-1228-0406-1228-0452.png?v=29973857" alt="ЛОНГ лимитом: 0,786 = 1558,23, стоп 1555,95"></a>
+<p class="lead">Снят без входа 28.12 05:16</p>
+<p class="note">Пятёрка 1555,95 → 1566,59. Ордер стоит с 28.12 05:02. Не взят: до стопа 0,15% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1558,23 · 28.12 05:16</td></tr><tr><th>Стоп</th><td class="">1555,95 (риск 2,28 = 0,15%)</td></tr><tr><th>Цель 100%</th><td class="">1568,87 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1575,45 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1586,09 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1228-0406-1228-0452 · замечен 28.12 05:02 · обновлён 28.12 05:17</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1605,97, стоп 1618,00</h3>
+<a class="pic" href="img/short-1227-1858-1228-0252.png?v=29973747"><img loading="lazy" src="img/short-1227-1858-1228-0252.png?v=29973747" alt="ШОРТ лимитом: 0,786 = 1605,97, стоп 1618,00"></a>
+<p class="lead">Снят без входа 28.12 03:27</p>
+<p class="note">Пятёрка 1618,00 → 1561,79. Ордер стоит с 28.12 03:07. Ордер снят 28.12 03:27: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1605,97</td></tr><tr><th>Стоп</th><td class="">1618,00 (риск 12,03 = 0,75%)</td></tr><tr><th>Цель 100%</th><td class="">1549,76 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1515,02 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1458,81 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1227-1858-1228-0252 · замечен 28.12 03:07 · обновлён 28.12 03:27</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1607,09, стоп 1618,00</h3>
+<a class="pic" href="img/short-1227-1858-1228-0026.png?v=29973693"><img loading="lazy" src="img/short-1227-1858-1228-0026.png?v=29973693" alt="ШОРТ лимитом: 0,786 = 1607,09, стоп 1618,00"></a>
+<p class="lead">Снят без входа 28.12 02:33</p>
+<p class="note">Пятёрка 1618,00 → 1567,01. Ордер стоит с 28.12 00:27. Ордер снят 28.12 02:33: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1607,09</td></tr><tr><th>Стоп</th><td class="">1618,00 (риск 10,91 = 0,68%)</td></tr><tr><th>Цель 100%</th><td class="">1556,10 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1524,59 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1473,60 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1227-1858-1228-0026 · замечен 28.12 00:27 · обновлён 28.12 02:33</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1574,50, стоп 1572,00</h3>
+<a class="pic" href="img/long-1228-0146-1228-0206.png?v=29973681"><img loading="lazy" src="img/long-1228-0146-1228-0206.png?v=29973681" alt="ЛОНГ лимитом: 0,786 = 1574,50, стоп 1572,00"></a>
+<p class="lead">Снят без входа 28.12 02:20</p>
+<p class="note">Пятёрка 1572,00 → 1583,67. Ордер стоит с 28.12 02:16. Не взят: до стопа 0,16% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1574,50 · 28.12 02:20</td></tr><tr><th>Стоп</th><td class="">1572,00 (риск 2,50 = 0,16%)</td></tr><tr><th>Цель 100%</th><td class="">1586,17 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1593,38 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1605,05 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1228-0146-1228-0206 · замечен 28.12 02:16 · обновлён 28.12 02:21</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1570,05, стоп 1567,01</h3>
+<a class="pic" href="img/long-1228-0026-1228-0121.png?v=29973668"><img loading="lazy" src="img/long-1228-0026-1228-0121.png?v=29973668" alt="ЛОНГ лимитом: 0,786 = 1570,05, стоп 1567,01"></a>
+<p class="lead">Снят без входа 28.12 02:08</p>
+<p class="note">Пятёрка 1567,01 → 1581,20. Ордер стоит с 28.12 02:08. Ордер снят 28.12 02:08: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1570,05</td></tr><tr><th>Стоп</th><td class="">1567,01 (риск 3,04 = 0,19%)</td></tr><tr><th>Цель 100%</th><td class="">1584,24 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1593,01 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1607,20 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1228-0026-1228-0121 · замечен 28.12 02:08 · обновлён 28.12 02:08</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1610,24, стоп 1618,00</h3>
+<a class="pic" href="img/short-1227-1858-1227-2237.png?v=29973513"><img loading="lazy" src="img/short-1227-1858-1227-2237.png?v=29973513" alt="ШОРТ лимитом: 0,786 = 1610,24, стоп 1618,00"></a>
+<p class="lead">Снят без входа 27.12 23:33</p>
+<p class="note">Пятёрка 1618,00 → 1581,76. Ордер стоит с 27.12 23:10. Ордер снят 27.12 23:33: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1610,24</td></tr><tr><th>Стоп</th><td class="">1618,00 (риск 7,76 = 0,48%)</td></tr><tr><th>Цель 100%</th><td class="">1574,00 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1551,60 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1515,36 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1227-1858-1227-2237 · замечен 27.12 23:10 · обновлён 27.12 23:33</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1610,53, стоп 1618,00</h3>
+<a class="pic" href="img/short-1227-1858-1227-2207.png?v=29973442"><img loading="lazy" src="img/short-1227-1858-1227-2207.png?v=29973442" alt="ШОРТ лимитом: 0,786 = 1610,53, стоп 1618,00"></a>
+<p class="lead">Снят без входа 27.12 22:22</p>
+<p class="note">Пятёрка 1618,00 → 1583,09. Ордер стоит с 27.12 22:17. Ордер снят 27.12 22:22: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1610,53</td></tr><tr><th>Стоп</th><td class="">1618,00 (риск 7,47 = 0,46%)</td></tr><tr><th>Цель 100%</th><td class="">1575,62 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1554,05 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1519,14 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1227-1858-1227-2207 · замечен 27.12 22:17 · обновлён 27.12 22:22</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1563,35, стоп 1551,99</h3>
+<a class="pic" href="img/long-1226-0525-1227-1254.png?v=29973238"><img loading="lazy" src="img/long-1226-0525-1227-1254.png?v=29973238" alt="ЛОНГ лимитом: 0,786 = 1563,35, стоп 1551,99"></a>
+<p class="lead">Снят без входа 27.12 18:58</p>
+<p class="note">Пятёрка 1551,99 → 1605,09. Ордер стоит с 27.12 12:55. Ордер снят 27.12 18:58: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1563,35</td></tr><tr><th>Стоп</th><td class="">1551,99 (риск 11,36 = 0,73%)</td></tr><tr><th>Цель 100%</th><td class="">1616,45 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1649,27 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1702,37 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1226-0525-1227-1254 · замечен 27.12 12:55 · обновлён 27.12 18:58</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1574,46, стоп 1566,66</h3>
+<a class="pic" href="img/long-1227-1433-1227-1540.png?v=29973228"><img loading="lazy" src="img/long-1227-1433-1227-1540.png?v=29973228" alt="ЛОНГ лимитом: 0,786 = 1574,46, стоп 1566,66"></a>
+<p class="lead">Снят без входа 27.12 18:48</p>
+<p class="note">Пятёрка 1566,66 → 1603,13. Ордер стоит с 27.12 16:02. Ордер снят 27.12 18:48: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1574,46</td></tr><tr><th>Стоп</th><td class="">1566,66 (риск 7,80 = 0,50%)</td></tr><tr><th>Цель 100%</th><td class="">1610,93 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1633,47 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1669,94 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1227-1433-1227-1540 · замечен 27.12 16:02 · обновлён 27.12 18:48</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ по рынку: 1601,46 (пятёрка замечена поздно), стоп 1603,13</h3>
+<a class="pic" href="img/short-1227-1540-1227-1612.png?v=29973228"><img loading="lazy" src="img/short-1227-1540-1227-1612.png?v=29973228" alt="ШОРТ по рынку: 1601,46 (пятёрка замечена поздно), стоп 1603,13"></a>
+<p class="lead">Снят без входа 27.12 17:05</p>
+<p class="note">Пятёрка 1603,13 → 1591,51. Ордер стоит с 27.12 17:04. Пятёрка замечена поздно: цена уже прошла 0,786 (1600,64). Вход сразу по рынку — 1601,46. Не взят: до стопа 0,10% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (по рынку)</th><td class="">1601,46 · 27.12 17:05</td></tr><tr><th>Стоп</th><td class="">1603,13 (риск 1,67 = 0,10%)</td></tr><tr><th>Цель 100%</th><td class="">1589,84 (+7,0 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1582,66 (+11,3 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1571,04 (+18,2 R)</td></tr></table>
+<p class="meta">сетап short-1227-1540-1227-1612 · замечен 27.12 17:04 · обновлён 27.12 18:48</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1574,12, стоп 1566,66</h3>
+<a class="pic" href="img/long-1227-1433-1227-1511.png?v=29973039"><img loading="lazy" src="img/long-1227-1433-1227-1511.png?v=29973039" alt="ЛОНГ лимитом: 0,786 = 1574,12, стоп 1566,66"></a>
+<p class="lead">Снят без входа 27.12 15:39</p>
+<p class="note">Пятёрка 1566,66 → 1601,50. Ордер стоит с 27.12 15:19. Ордер снят 27.12 15:39: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1574,12</td></tr><tr><th>Стоп</th><td class="">1566,66 (риск 7,46 = 0,47%)</td></tr><tr><th>Цель 100%</th><td class="">1608,96 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1630,49 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1665,33 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1227-1433-1227-1511 · замечен 27.12 15:19 · обновлён 27.12 15:39</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1582,22, стоп 1576,46</h3>
+<a class="pic" href="img/long-1227-0712-1227-1025.png?v=29972874"><img loading="lazy" src="img/long-1227-0712-1227-1025.png?v=29972874" alt="ЛОНГ лимитом: 0,786 = 1582,22, стоп 1576,46"></a>
+<p class="lead">Снят без входа 27.12 12:54</p>
+<p class="note">Пятёрка 1576,46 → 1603,39. Ордер стоит с 27.12 10:26. Ордер снят 27.12 12:54: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1582,22</td></tr><tr><th>Стоп</th><td class="">1576,46 (риск 5,76 = 0,36%)</td></tr><tr><th>Цель 100%</th><td class="">1609,15 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1625,79 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1652,72 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1227-0712-1227-1025 · замечен 27.12 10:26 · обновлён 27.12 12:54</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1581,34, стоп 1576,46</h3>
+<a class="pic" href="img/long-1227-0712-1227-0836.png?v=29972665"><img loading="lazy" src="img/long-1227-0712-1227-0836.png?v=29972665" alt="ЛОНГ лимитом: 0,786 = 1581,34, стоп 1576,46"></a>
+<p class="lead">Снят без входа 27.12 09:25</p>
+<p class="note">Пятёрка 1576,46 → 1599,25. Ордер стоит с 27.12 09:02. Ордер снят 27.12 09:25: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1581,34</td></tr><tr><th>Стоп</th><td class="">1576,46 (риск 4,88 = 0,31%)</td></tr><tr><th>Цель 100%</th><td class="">1604,13 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1618,21 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1641,00 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1227-0712-1227-0836 · замечен 27.12 09:02 · обновлён 27.12 09:25</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1563,54, стоп 1556,01</h3>
+<a class="pic" href="img/long-1226-1106-1226-1905.png?v=29972616"><img loading="lazy" src="img/long-1226-1106-1226-1905.png?v=29972616" alt="ЛОНГ лимитом: 0,786 = 1563,54, стоп 1556,01"></a>
+<p class="lead">Снят без входа 27.12 08:36</p>
+<p class="note">Пятёрка 1556,01 → 1591,19. Ордер стоит с 26.12 19:55. Ордер снят 27.12 08:36: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1563,54</td></tr><tr><th>Стоп</th><td class="">1556,01 (риск 7,53 = 0,48%)</td></tr><tr><th>Цель 100%</th><td class="">1598,72 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1620,46 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1655,64 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1226-1106-1226-1905 · замечен 26.12 19:55 · обновлён 27.12 08:36</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1571,08, стоп 1567,31</h3>
+<a class="pic" href="img/long-1226-2331-1227-0302.png?v=29972580"><img loading="lazy" src="img/long-1226-2331-1227-0302.png?v=29972580" alt="ЛОНГ лимитом: 0,786 = 1571,08, стоп 1567,31"></a>
+<p class="lead">Снят без входа 27.12 08:00</p>
+<p class="note">Пятёрка 1567,31 → 1584,93. Ордер стоит с 27.12 03:11. Ордер снят 27.12 08:00: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1571,08</td></tr><tr><th>Стоп</th><td class="">1567,31 (риск 3,77 = 0,24%)</td></tr><tr><th>Цель 100%</th><td class="">1588,70 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1599,59 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1617,21 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1226-2331-1227-0302 · замечен 27.12 03:11 · обновлён 27.12 08:00</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1575,80, стоп 1574,00</h3>
+<a class="pic" href="img/long-1227-0400-1227-0511.png?v=29972556"><img loading="lazy" src="img/long-1227-0400-1227-0511.png?v=29972556" alt="ЛОНГ лимитом: 0,786 = 1575,80, стоп 1574,00"></a>
+<p class="lead">Снят без входа 27.12 07:36</p>
+<p class="note">Пятёрка 1574,00 → 1582,42. Ордер стоит с 27.12 06:08. Ордер снят 27.12 07:36: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1575,80</td></tr><tr><th>Стоп</th><td class="">1574,00 (риск 1,80 = 0,11%)</td></tr><tr><th>Цель 100%</th><td class="">1584,22 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1589,42 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1597,84 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1227-0400-1227-0511 · замечен 27.12 06:08 · обновлён 27.12 07:36</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1570,71, стоп 1567,31</h3>
+<a class="pic" href="img/long-1226-2331-1227-0121.png?v=29972281"><img loading="lazy" src="img/long-1226-2331-1227-0121.png?v=29972281" alt="ЛОНГ лимитом: 0,786 = 1570,71, стоп 1567,31"></a>
+<p class="lead">Снят без входа 27.12 03:01</p>
+<p class="note">Пятёрка 1567,31 → 1583,20. Ордер стоит с 27.12 01:45. Ордер снят 27.12 03:01: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1570,71</td></tr><tr><th>Стоп</th><td class="">1567,31 (риск 3,40 = 0,22%)</td></tr><tr><th>Цель 100%</th><td class="">1586,60 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1596,42 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1612,31 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1226-2331-1227-0121 · замечен 27.12 01:45 · обновлён 27.12 03:01</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1581,61, стоп 1583,20</h3>
+<a class="pic" href="img/short-1227-0121-1227-0200.png?v=29972281"><img loading="lazy" src="img/short-1227-0121-1227-0200.png?v=29972281" alt="ШОРТ лимитом: 0,786 = 1581,61, стоп 1583,20"></a>
+<p class="lead">Снят без входа 27.12 02:30</p>
+<p class="note">Пятёрка 1583,20 → 1575,78. Ордер стоит с 27.12 02:21. Не взят: до стопа 0,10% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1581,61 · 27.12 02:30</td></tr><tr><th>Стоп</th><td class="">1583,20 (риск 1,59 = 0,10%)</td></tr><tr><th>Цель 100%</th><td class="">1574,19 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1569,60 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1562,18 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1227-0121-1227-0200 · замечен 27.12 02:21 · обновлён 27.12 03:01</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1561,64, стоп 1556,01</h3>
+<a class="pic" href="img/long-1226-1106-1226-1410.png?v=29971804"><img loading="lazy" src="img/long-1226-1106-1226-1410.png?v=29971804" alt="ЛОНГ лимитом: 0,786 = 1561,64, стоп 1556,01"></a>
+<p class="lead">Снят без входа 26.12 19:04</p>
+<p class="note">Пятёрка 1556,01 → 1582,30. Ордер стоит с 26.12 16:38. Ордер снят 26.12 19:04: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1561,64</td></tr><tr><th>Стоп</th><td class="">1556,01 (риск 5,63 = 0,36%)</td></tr><tr><th>Цель 100%</th><td class="">1587,93 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1604,18 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1630,47 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1226-1106-1226-1410 · замечен 26.12 16:38 · обновлён 26.12 19:04</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1560,88, стоп 1556,01</h3>
+<a class="pic" href="img/long-1226-1106-1226-1211.png?v=29971501"><img loading="lazy" src="img/long-1226-1106-1226-1211.png?v=29971501" alt="ЛОНГ лимитом: 0,786 = 1560,88, стоп 1556,01"></a>
+<p class="lead">Снят без входа 26.12 14:01</p>
+<p class="note">Пятёрка 1556,01 → 1578,76. Ордер стоит с 26.12 13:07. Ордер снят 26.12 14:01: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1560,88</td></tr><tr><th>Стоп</th><td class="">1556,01 (риск 4,87 = 0,31%)</td></tr><tr><th>Цель 100%</th><td class="">1583,63 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1597,69 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1620,44 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1226-1106-1226-1211 · замечен 26.12 13:07 · обновлён 26.12 14:01</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1556,24, стоп 1551,99</h3>
+<a class="pic" href="img/long-1226-0525-1226-0910.png?v=29973238"><img loading="lazy" src="img/long-1226-0525-1226-0910.png?v=29973238" alt="ЛОНГ лимитом: 0,786 = 1556,24, стоп 1551,99"></a>
+<p class="lead">Снят без входа 26.12 11:06</p>
+<p class="note">Пятёрка 1551,99 → 1571,87. Ордер стоит с 26.12 10:45. Не взят: до стопа 0,27% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1556,24 · 26.12 11:06</td></tr><tr><th>Стоп</th><td class="">1551,99 (риск 4,25 = 0,27%)</td></tr><tr><th>Цель 100%</th><td class="">1576,12 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1588,41 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1608,29 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1226-0525-1226-0910 · замечен 26.12 10:45 · обновлён 27.12 18:58</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1612,37, стоп 1625,81</h3>
+<a class="pic" href="img/short-1225-1135-1225-1645.png?v=29970955"><img loading="lazy" src="img/short-1225-1135-1225-1645.png?v=29970955" alt="ШОРТ лимитом: 0,786 = 1612,37, стоп 1625,81"></a>
+<p class="lead">Снят без входа 26.12 04:55</p>
+<p class="note">Пятёрка 1625,81 → 1563,00. Ордер стоит с 25.12 19:03. Ордер снят 26.12 04:55: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1612,37</td></tr><tr><th>Стоп</th><td class="">1625,81 (риск 13,44 = 0,83%)</td></tr><tr><th>Цель 100%</th><td class="">1549,56 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1510,74 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1447,93 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1225-1135-1225-1645 · замечен 25.12 19:03 · обновлён 26.12 04:55</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1566,69, стоп 1563,00</h3>
+<a class="pic" href="img/long-1225-1645-1225-1758.png?v=29970567"><img loading="lazy" src="img/long-1225-1645-1225-1758.png?v=29970567" alt="ЛОНГ лимитом: 0,786 = 1566,69, стоп 1563,00"></a>
+<p class="lead">Снят без входа 25.12 22:27</p>
+<p class="note">Пятёрка 1563,00 → 1580,25. Ордер стоит с 25.12 19:03. Ордер снят 25.12 22:27: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1566,69</td></tr><tr><th>Стоп</th><td class="">1563,00 (риск 3,69 = 0,24%)</td></tr><tr><th>Цель 100%</th><td class="">1583,94 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1594,60 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1611,85 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1225-1645-1225-1758 · замечен 25.12 19:03 · обновлён 25.12 22:27</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1569,28, стоп 1566,66</h3>
+<a class="pic" href="img/long-1225-1818-1225-2033.png?v=29970566"><img loading="lazy" src="img/long-1225-1818-1225-2033.png?v=29970566" alt="ЛОНГ лимитом: 0,786 = 1569,28, стоп 1566,66"></a>
+<p class="lead">Снят без входа 25.12 22:26</p>
+<p class="note">Пятёрка 1566,66 → 1578,88. Ордер стоит с 25.12 21:07. Ордер снят 25.12 22:26: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1569,28</td></tr><tr><th>Стоп</th><td class="">1566,66 (риск 2,62 = 0,17%)</td></tr><tr><th>Цель 100%</th><td class="">1581,50 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1589,05 (+7,5 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1601,27 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1225-1818-1225-2033 · замечен 25.12 21:07 · обновлён 25.12 22:26</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1621,21, стоп 1625,81</h3>
+<a class="pic" href="img/short-1225-1135-1225-1230.png?v=29970061"><img loading="lazy" src="img/short-1225-1135-1225-1230.png?v=29970061" alt="ШОРТ лимитом: 0,786 = 1621,21, стоп 1625,81"></a>
+<p class="lead">Снят без входа 25.12 14:01</p>
+<p class="note">Пятёрка 1625,81 → 1604,31. Ордер стоит с 25.12 13:02. Ордер снят 25.12 14:01: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1621,21</td></tr><tr><th>Стоп</th><td class="">1625,81 (риск 4,60 = 0,28%)</td></tr><tr><th>Цель 100%</th><td class="">1599,71 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1586,42 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1564,92 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1225-1135-1225-1230 · замечен 25.12 13:02 · обновлён 25.12 14:01</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1562,57, стоп 1557,98</h3>
+<a class="pic" href="img/long-1225-0400-1225-0635.png?v=29969751"><img loading="lazy" src="img/long-1225-0400-1225-0635.png?v=29969751" alt="ЛОНГ лимитом: 0,786 = 1562,57, стоп 1557,98"></a>
+<p class="lead">Снят без входа 25.12 08:51</p>
+<p class="note">Пятёрка 1557,98 → 1579,44. Ордер стоит с 25.12 08:29. Ордер снят 25.12 08:51: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1562,57</td></tr><tr><th>Стоп</th><td class="">1557,98 (риск 4,59 = 0,29%)</td></tr><tr><th>Цель 100%</th><td class="">1584,03 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1597,29 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1618,75 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1225-0400-1225-0635 · замечен 25.12 08:29 · обновлён 25.12 08:51</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1536,39, стоп 1526,38</h3>
+<a class="pic" href="img/long-1224-2101-1225-0306.png?v=29969599"><img loading="lazy" src="img/long-1224-2101-1225-0306.png?v=29969599" alt="ЛОНГ лимитом: 0,786 = 1536,39, стоп 1526,38"></a>
+<p class="lead">Снят без входа 25.12 06:19</p>
+<p class="note">Пятёрка 1526,38 → 1573,15. Ордер стоит с 25.12 04:04. Ордер снят 25.12 06:19: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1536,39</td></tr><tr><th>Стоп</th><td class="">1526,38 (риск 10,01 = 0,65%)</td></tr><tr><th>Цель 100%</th><td class="">1583,16 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1612,06 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1658,83 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1224-2101-1225-0306 · замечен 25.12 04:04 · обновлён 25.12 06:19</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1569,90, стоп 1573,15</h3>
+<a class="pic" href="img/short-1225-0306-1225-0400.png?v=29969599"><img loading="lazy" src="img/short-1225-0306-1225-0400.png?v=29969599" alt="ШОРТ лимитом: 0,786 = 1569,90, стоп 1573,15"></a>
+<p class="lead">Снят без входа 25.12 06:10</p>
+<p class="note">Пятёрка 1573,15 → 1557,98. Ордер стоит с 25.12 04:26. Не взят: до стопа 0,21% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1569,90 · 25.12 06:10</td></tr><tr><th>Стоп</th><td class="">1573,15 (риск 3,25 = 0,21%)</td></tr><tr><th>Цель 100%</th><td class="">1554,73 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1545,35 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1530,18 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1225-0306-1225-0400 · замечен 25.12 04:26 · обновлён 25.12 06:19</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1560,06, стоп 1557,98</h3>
+<a class="pic" href="img/long-1225-0400-1225-0506.png?v=29969541"><img loading="lazy" src="img/long-1225-0400-1225-0506.png?v=29969541" alt="ЛОНГ лимитом: 0,786 = 1560,06, стоп 1557,98"></a>
+<p class="lead">Снят без входа 25.12 05:21</p>
+<p class="note">Пятёрка 1557,98 → 1567,70. Ордер стоит с 25.12 05:14. Ордер снят 25.12 05:21: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1560,06</td></tr><tr><th>Стоп</th><td class="">1557,98 (риск 2,08 = 0,13%)</td></tr><tr><th>Цель 100%</th><td class="">1569,78 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1575,79 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1585,51 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1225-0400-1225-0506 · замечен 25.12 05:14 · обновлён 25.12 05:21</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1535,37, стоп 1526,38</h3>
+<a class="pic" href="img/long-1224-2101-1224-2331.png?v=29969349"><img loading="lazy" src="img/long-1224-2101-1224-2331.png?v=29969349" alt="ЛОНГ лимитом: 0,786 = 1535,37, стоп 1526,38"></a>
+<p class="lead">Снят без входа 25.12 02:09</p>
+<p class="note">Пятёрка 1526,38 → 1568,39. Ордер стоит с 25.12 01:08. Ордер снят 25.12 02:09: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1535,37</td></tr><tr><th>Стоп</th><td class="">1526,38 (риск 8,99 = 0,59%)</td></tr><tr><th>Цель 100%</th><td class="">1577,38 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1603,34 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1645,35 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1224-2101-1224-2331 · замечен 25.12 01:08 · обновлён 25.12 02:09</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1537,31, стоп 1525,97</h3>
+<a class="pic" href="img/long-1224-0439-1224-1401.png?v=29968730"><img loading="lazy" src="img/long-1224-0439-1224-1401.png?v=29968730" alt="ЛОНГ лимитом: 0,786 = 1537,31, стоп 1525,97"></a>
+<p class="lead">Снят без входа 24.12 15:50</p>
+<p class="note">Пятёрка 1525,97 → 1578,94. Ордер стоит с 24.12 14:22. Ордер снят 24.12 15:50: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1537,31</td></tr><tr><th>Стоп</th><td class="">1525,97 (риск 11,34 = 0,74%)</td></tr><tr><th>Цель 100%</th><td class="">1590,28 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1623,02 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1675,99 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1224-0439-1224-1401 · замечен 24.12 14:22 · обновлён 24.12 15:50</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1575,38, стоп 1578,94</h3>
+<a class="pic" href="img/short-1224-1401-1224-1509.png?v=29968710"><img loading="lazy" src="img/short-1224-1401-1224-1509.png?v=29968710" alt="ШОРТ лимитом: 0,786 = 1575,38, стоп 1578,94"></a>
+<p class="lead">Снят без входа 24.12 15:30</p>
+<p class="note">Пятёрка 1578,94 → 1562,29. Ордер стоит с 24.12 15:17. Ордер снят 24.12 15:30: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1575,38</td></tr><tr><th>Стоп</th><td class="">1578,94 (риск 3,56 = 0,23%)</td></tr><tr><th>Цель 100%</th><td class="">1558,73 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1548,44 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1531,79 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1224-1401-1224-1509 · замечен 24.12 15:17 · обновлён 24.12 15:30</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1546,93, стоп 1538,84</h3>
+<a class="pic" href="img/long-1224-0754-1224-1053.png?v=29968621"><img loading="lazy" src="img/long-1224-0754-1224-1053.png?v=29968621" alt="ЛОНГ лимитом: 0,786 = 1546,93, стоп 1538,84"></a>
+<p class="lead">Снят без входа 24.12 14:01</p>
+<p class="note">Пятёрка 1538,84 → 1576,66. Ордер стоит с 24.12 11:19. Ордер снят 24.12 14:01: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1546,93</td></tr><tr><th>Стоп</th><td class="">1538,84 (риск 8,09 = 0,52%)</td></tr><tr><th>Цель 100%</th><td class="">1584,75 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1608,12 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1645,94 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1224-0754-1224-1053 · замечен 24.12 11:19 · обновлён 24.12 14:01</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1572,74, стоп 1576,66</h3>
+<a class="pic" href="img/short-1224-1053-1224-1249.png?v=29968621"><img loading="lazy" src="img/short-1224-1053-1224-1249.png?v=29968621" alt="ШОРТ лимитом: 0,786 = 1572,74, стоп 1576,66"></a>
+<p class="lead">Снят без входа 24.12 14:00</p>
+<p class="note">Пятёрка 1576,66 → 1558,34. Ордер стоит с 24.12 13:30. Не взят: до стопа 0,25% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1572,74 · 24.12 14:00</td></tr><tr><th>Стоп</th><td class="">1576,66 (риск 3,92 = 0,25%)</td></tr><tr><th>Цель 100%</th><td class="">1554,42 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1543,10 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1524,78 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1224-1053-1224-1249 · замечен 24.12 13:30 · обновлён 24.12 14:01</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1573,11, стоп 1576,66</h3>
+<a class="pic" href="img/short-1224-1053-1224-1201.png?v=29968546"><img loading="lazy" src="img/short-1224-1053-1224-1201.png?v=29968546" alt="ШОРТ лимитом: 0,786 = 1573,11, стоп 1576,66"></a>
+<p class="lead">Снят без входа 24.12 12:46</p>
+<p class="note">Пятёрка 1576,66 → 1560,08. Ордер стоит с 24.12 12:21. Ордер снят 24.12 12:46: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1573,11</td></tr><tr><th>Стоп</th><td class="">1576,66 (риск 3,55 = 0,23%)</td></tr><tr><th>Цель 100%</th><td class="">1556,53 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1546,28 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1529,70 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1224-1053-1224-1201 · замечен 24.12 12:21 · обновлён 24.12 12:46</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1531,67, стоп 1525,97</h3>
+<a class="pic" href="img/long-1224-0439-1224-0721.png?v=29968281"><img loading="lazy" src="img/long-1224-0439-1224-0721.png?v=29968281" alt="ЛОНГ лимитом: 0,786 = 1531,67, стоп 1525,97"></a>
+<p class="lead">Снят без входа 24.12 08:21</p>
+<p class="note">Пятёрка 1525,97 → 1552,62. Ордер стоит с 24.12 07:49. Ордер снят 24.12 08:21: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1531,67</td></tr><tr><th>Стоп</th><td class="">1525,97 (риск 5,70 = 0,37%)</td></tr><tr><th>Цель 100%</th><td class="">1558,32 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1574,79 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1601,44 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1224-0439-1224-0721 · замечен 24.12 07:49 · обновлён 24.12 08:21</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1530,02, стоп 1525,97</h3>
+<a class="pic" href="img/long-1224-0439-1224-0631.png?v=29968191"><img loading="lazy" src="img/long-1224-0439-1224-0631.png?v=29968191" alt="ЛОНГ лимитом: 0,786 = 1530,02, стоп 1525,97"></a>
+<p class="lead">Снят без входа 24.12 06:51</p>
+<p class="note">Пятёрка 1525,97 → 1544,89. Ордер стоит с 24.12 06:46. Ордер снят 24.12 06:51: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1530,02</td></tr><tr><th>Стоп</th><td class="">1525,97 (риск 4,05 = 0,26%)</td></tr><tr><th>Цель 100%</th><td class="">1548,94 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1560,63 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1579,55 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1224-0439-1224-0631 · замечен 24.12 06:46 · обновлён 24.12 06:51</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1495,16, стоп 1483,12</h3>
+<a class="pic" href="img/long-1223-1619-1223-2311.png?v=29968163"><img loading="lazy" src="img/long-1223-1619-1223-2311.png?v=29968163" alt="ЛОНГ лимитом: 0,786 = 1495,16, стоп 1483,12"></a>
+<p class="lead">Снят без входа 24.12 06:23</p>
+<p class="note">Пятёрка 1483,12 → 1539,38. Ордер стоит с 23.12 23:12. Ордер снят 24.12 06:23: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1495,16</td></tr><tr><th>Стоп</th><td class="">1483,12 (риск 12,04 = 0,81%)</td></tr><tr><th>Цель 100%</th><td class="">1551,42 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1586,19 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1642,45 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1223-1619-1223-2311 · замечен 23.12 23:12 · обновлён 24.12 06:23</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1524,73, стоп 1521,40</h3>
+<a class="pic" href="img/long-1224-0203-1224-0313.png?v=29968158"><img loading="lazy" src="img/long-1224-0203-1224-0313.png?v=29968158" alt="ЛОНГ лимитом: 0,786 = 1524,73, стоп 1521,40"></a>
+<p class="lead">Снят без входа 24.12 06:18</p>
+<p class="note">Пятёрка 1521,40 → 1536,94. Ордер стоит с 24.12 03:14. Ордер снят 24.12 06:18: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1524,73</td></tr><tr><th>Стоп</th><td class="">1521,40 (риск 3,33 = 0,22%)</td></tr><tr><th>Цель 100%</th><td class="">1540,27 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1549,87 (+7,5 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1565,41 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1224-0203-1224-0313 · замечен 24.12 03:14 · обновлён 24.12 06:18</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1527,80, стоп 1525,97</h3>
+<a class="pic" href="img/long-1224-0439-1224-0529.png?v=29968134"><img loading="lazy" src="img/long-1224-0439-1224-0529.png?v=29968134" alt="ЛОНГ лимитом: 0,786 = 1527,80, стоп 1525,97"></a>
+<p class="lead">Снят без входа 24.12 05:54</p>
+<p class="note">Пятёрка 1525,97 → 1534,51. Ордер стоит с 24.12 05:39. Ордер снят 24.12 05:54: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1527,80</td></tr><tr><th>Стоп</th><td class="">1525,97 (риск 1,83 = 0,12%)</td></tr><tr><th>Цель 100%</th><td class="">1536,34 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1541,62 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1550,16 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1224-0439-1224-0529 · замечен 24.12 05:39 · обновлён 24.12 05:54</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1534,25, стоп 1536,51</h3>
+<a class="pic" href="img/short-1224-0348-1224-0439.png?v=29968156"><img loading="lazy" src="img/short-1224-0348-1224-0439.png?v=29968156" alt="ШОРТ лимитом: 0,786 = 1534,25, стоп 1536,51"></a>
+<p class="lead">Снят без входа 24.12 05:29</p>
+<p class="note">Пятёрка 1536,51 → 1525,97. Ордер стоит с 24.12 05:07. Не взят: до стопа 0,15% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1534,25 · 24.12 05:29</td></tr><tr><th>Стоп</th><td class="">1536,51 (риск 2,26 = 0,15%)</td></tr><tr><th>Цель 100%</th><td class="">1523,71 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1517,20 (+7,5 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1506,66 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1224-0348-1224-0439 · замечен 24.12 05:07 · обновлён 24.12 06:16</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1518,62, стоп 1514,37</h3>
+<a class="pic" href="img/long-1223-2352-1224-0127.png?v=29967963"><img loading="lazy" src="img/long-1223-2352-1224-0127.png?v=29967963" alt="ЛОНГ лимитом: 0,786 = 1518,62, стоп 1514,37"></a>
+<p class="lead">Снят без входа 24.12 03:03</p>
+<p class="note">Пятёрка 1514,37 → 1534,24. Ордер стоит с 24.12 01:55. Ордер снят 24.12 03:03: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1518,62</td></tr><tr><th>Стоп</th><td class="">1514,37 (риск 4,25 = 0,28%)</td></tr><tr><th>Цель 100%</th><td class="">1538,49 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1550,77 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1570,64 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1223-2352-1224-0127 · замечен 24.12 01:55 · обновлён 24.12 03:03</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1523,80, стоп 1527,00</h3>
+<a class="pic" href="img/short-1223-2147-1223-2223.png?v=29967724"><img loading="lazy" src="img/short-1223-2147-1223-2223.png?v=29967724" alt="ШОРТ лимитом: 0,786 = 1523,80, стоп 1527,00"></a>
+<p class="lead">Снят без входа 23.12 23:01</p>
+<p class="note">Пятёрка 1527,00 → 1512,06. Ордер стоит с 23.12 22:59. Не взят: до стопа 0,21% от цены входа, это меньше 0,3%.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1523,80 · 23.12 23:01</td></tr><tr><th>Стоп</th><td class="">1527,00 (риск 3,20 = 0,21%)</td></tr><tr><th>Цель 100%</th><td class="">1508,86 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1499,63 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1484,69 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1223-2147-1223-2223 · замечен 23.12 22:59 · обновлён 23.12 23:04</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1567,55, стоп 1585,00</h3>
+<a class="pic" href="img/short-1222-2323-1223-0306.png?v=29967264"><img loading="lazy" src="img/short-1222-2323-1223-0306.png?v=29967264" alt="ШОРТ лимитом: 0,786 = 1567,55, стоп 1585,00"></a>
+<p class="lead">Снят без входа 23.12 15:24</p>
+<p class="note">Пятёрка 1585,00 → 1503,48. Ордер стоит с 23.12 04:01. Ордер снят 23.12 15:24: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1567,55</td></tr><tr><th>Стоп</th><td class="">1585,00 (риск 17,45 = 1,11%)</td></tr><tr><th>Цель 100%</th><td class="">1486,03 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1435,65 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1354,13 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1222-2323-1223-0306 · замечен 23.12 04:01 · обновлён 23.12 15:24</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1464,34, стоп 1457,06</h3>
+<a class="pic" href="img/long-1222-1828-1222-2054.png?v=29966185"><img loading="lazy" src="img/long-1222-1828-1222-2054.png?v=29966185" alt="ЛОНГ лимитом: 0,786 = 1464,34, стоп 1457,06"></a>
+<p class="lead">Снят без входа 22.12 21:25</p>
+<p class="note">Пятёрка 1457,06 → 1491,08. Ордер стоит с 22.12 21:07. Ордер снят 22.12 21:25: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1464,34</td></tr><tr><th>Стоп</th><td class="">1457,06 (риск 7,28 = 0,50%)</td></tr><tr><th>Цель 100%</th><td class="">1498,36 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1519,38 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1553,40 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1222-1828-1222-2054 · замечен 22.12 21:07 · обновлён 22.12 21:25</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1454,39, стоп 1446,20</h3>
+<a class="pic" href="img/long-1222-0804-1222-1136.png?v=29966153"><img loading="lazy" src="img/long-1222-0804-1222-1136.png?v=29966153" alt="ЛОНГ лимитом: 0,786 = 1454,39, стоп 1446,20"></a>
+<p class="lead">Снят без входа 22.12 20:53</p>
+<p class="note">Пятёрка 1446,20 → 1484,47. Ордер стоит с 22.12 13:00. Ордер снят 22.12 20:53: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1454,39</td></tr><tr><th>Стоп</th><td class="">1446,20 (риск 8,19 = 0,56%)</td></tr><tr><th>Цель 100%</th><td class="">1492,66 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1516,31 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1554,58 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1222-0804-1222-1136 · замечен 22.12 13:00 · обновлён 22.12 20:53</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1453,26, стоп 1446,20</h3>
+<a class="pic" href="img/long-1222-0804-1222-1025.png?v=29965596"><img loading="lazy" src="img/long-1222-0804-1222-1025.png?v=29965596" alt="ЛОНГ лимитом: 0,786 = 1453,26, стоп 1446,20"></a>
+<p class="lead">Снят без входа 22.12 11:36</p>
+<p class="note">Пятёрка 1446,20 → 1479,19. Ордер стоит с 22.12 10:41. Ордер снят 22.12 11:36: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1453,26</td></tr><tr><th>Стоп</th><td class="">1446,20 (риск 7,06 = 0,49%)</td></tr><tr><th>Цель 100%</th><td class="">1486,25 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1506,64 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1539,63 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1222-0804-1222-1025 · замечен 22.12 10:41 · обновлён 22.12 11:36</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1466,14, стоп 1458,01</h3>
+<a class="pic" href="img/long-1221-2128-1221-2339.png?v=29965105"><img loading="lazy" src="img/long-1221-2128-1221-2339.png?v=29965105" alt="ЛОНГ лимитом: 0,786 = 1466,14, стоп 1458,01"></a>
+<p class="lead">Снят без входа 22.12 03:25</p>
+<p class="note">Пятёрка 1458,01 → 1495,99. Ордер стоит с 22.12 00:02. Ордер снят 22.12 03:25: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1466,14</td></tr><tr><th>Стоп</th><td class="">1458,01 (риск 8,13 = 0,55%)</td></tr><tr><th>Цель 100%</th><td class="">1504,12 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1527,59 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1565,57 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1221-2128-1221-2339 · замечен 22.12 00:02 · обновлён 22.12 03:25</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1462,54, стоп 1458,01</h3>
+<a class="pic" href="img/long-1221-2128-1221-2219.png?v=29964842"><img loading="lazy" src="img/long-1221-2128-1221-2219.png?v=29964842" alt="ЛОНГ лимитом: 0,786 = 1462,54, стоп 1458,01"></a>
+<p class="lead">Снят без входа 21.12 23:02</p>
+<p class="note">Пятёрка 1458,01 → 1479,20. Ордер стоит с 21.12 22:32. Ордер снят 21.12 23:02: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1462,54</td></tr><tr><th>Стоп</th><td class="">1458,01 (риск 4,53 = 0,31%)</td></tr><tr><th>Цель 100%</th><td class="">1483,73 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1496,83 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1518,02 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1221-2128-1221-2219 · замечен 21.12 22:32 · обновлён 21.12 23:02</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1517,90, стоп 1526,04</h3>
+<a class="pic" href="img/short-1221-0734-1221-0959.png?v=29964185"><img loading="lazy" src="img/short-1221-0734-1221-0959.png?v=29964185" alt="ШОРТ лимитом: 0,786 = 1517,90, стоп 1526,04"></a>
+<p class="lead">Снят без входа 21.12 12:05</p>
+<p class="note">Пятёрка 1526,04 → 1488,00. Ордер стоит с 21.12 10:33. Ордер снят 21.12 12:05: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1517,90</td></tr><tr><th>Стоп</th><td class="">1526,04 (риск 8,14 = 0,54%)</td></tr><tr><th>Цель 100%</th><td class="">1479,86 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1456,35 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1418,31 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1221-0734-1221-0959 · замечен 21.12 10:33 · обновлён 21.12 12:05</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1532,18, стоп 1542,84</h3>
+<a class="pic" href="img/short-1221-0058-1221-0356.png?v=29964059"><img loading="lazy" src="img/short-1221-0058-1221-0356.png?v=29964059" alt="ШОРТ лимитом: 0,786 = 1532,18, стоп 1542,84"></a>
+<p class="lead">Снят без входа 21.12 09:59</p>
+<p class="note">Пятёрка 1542,84 → 1493,01. Ордер стоит с 21.12 04:33. Ордер снят 21.12 09:59: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1532,18</td></tr><tr><th>Стоп</th><td class="">1542,84 (риск 10,66 = 0,70%)</td></tr><tr><th>Цель 100%</th><td class="">1482,35 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1451,56 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1401,73 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1221-0058-1221-0356 · замечен 21.12 04:33 · обновлён 21.12 09:59</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> ШОРТ лимитом: 0,786 = 1549,76, стоп 1559,20</h3>
+<a class="pic" href="img/short-1220-2110-1220-2347.png?v=29963583"><img loading="lazy" src="img/short-1220-2110-1220-2347.png?v=29963583" alt="ШОРТ лимитом: 0,786 = 1549,76, стоп 1559,20"></a>
+<p class="lead">Снят без входа 21.12 02:03</p>
+<p class="note">Пятёрка 1559,20 → 1515,09. Ордер стоит с 21.12 01:08. Ордер снят 21.12 02:03: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1549,76</td></tr><tr><th>Стоп</th><td class="">1559,20 (риск 9,44 = 0,61%)</td></tr><tr><th>Цель 100%</th><td class="">1505,65 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1478,39 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1434,28 (+12,2 R)</td></tr></table>
+<p class="meta">сетап short-1220-2110-1220-2347 · замечен 21.12 01:08 · обновлён 21.12 02:03</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1526,30, стоп 1518,80</h3>
+<a class="pic" href="img/long-1220-1552-1220-1829.png?v=29963205"><img loading="lazy" src="img/long-1220-1552-1220-1829.png?v=29963205" alt="ЛОНГ лимитом: 0,786 = 1526,30, стоп 1518,80"></a>
+<p class="lead">Снят без входа 20.12 19:45</p>
+<p class="note">Пятёрка 1518,80 → 1553,84. Ордер стоит с 20.12 19:08. Ордер снят 20.12 19:45: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1526,30</td></tr><tr><th>Стоп</th><td class="">1518,80 (риск 7,50 = 0,49%)</td></tr><tr><th>Цель 100%</th><td class="">1561,34 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1582,99 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1618,03 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1220-1552-1220-1829 · замечен 20.12 19:08 · обновлён 20.12 19:45</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1522,55, стоп 1518,80</h3>
+<a class="pic" href="img/long-1220-1552-1220-1634.png?v=29963049"><img loading="lazy" src="img/long-1220-1552-1220-1634.png?v=29963049" alt="ЛОНГ лимитом: 0,786 = 1522,55, стоп 1518,80"></a>
+<p class="lead">Снят без входа 20.12 17:09</p>
+<p class="note">Пятёрка 1518,80 → 1536,32. Ордер стоит с 20.12 17:07. Ордер снят 20.12 17:09: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1522,55</td></tr><tr><th>Стоп</th><td class="">1518,80 (риск 3,75 = 0,25%)</td></tr><tr><th>Цель 100%</th><td class="">1540,07 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1550,90 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1568,42 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1220-1552-1220-1634 · замечен 20.12 17:07 · обновлён 20.12 17:09</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1539,83, стоп 1535,01</h3>
+<a class="pic" href="img/long-1220-0405-1220-1037.png?v=29962907"><img loading="lazy" src="img/long-1220-0405-1220-1037.png?v=29962907" alt="ЛОНГ лимитом: 0,786 = 1539,83, стоп 1535,01"></a>
+<p class="lead">Снят без входа 20.12 14:47</p>
+<p class="note">Пятёрка 1535,01 → 1557,53. Ордер стоит с 20.12 14:47. Ордер снят 20.12 14:47: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1539,83</td></tr><tr><th>Стоп</th><td class="">1535,01 (риск 4,82 = 0,31%)</td></tr><tr><th>Цель 100%</th><td class="">1562,35 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1576,27 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1598,79 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1220-0405-1220-1037 · замечен 20.12 14:47 · обновлён 20.12 14:47</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> ЛОНГ лимитом: 0,786 = 1539,47, стоп 1531,12</h3>
+<a class="pic" href="img/long-1219-1830-1220-0235.png?v=29962869"><img loading="lazy" src="img/long-1219-1830-1220-0235.png?v=29962869" alt="ЛОНГ лимитом: 0,786 = 1539,47, стоп 1531,12"></a>
+<p class="lead">Снят без входа 20.12 14:09</p>
+<p class="note">Пятёрка 1531,12 → 1570,12. Ордер стоит с 20.12 13:18. Ордер снят 20.12 14:09: цена ушла дальше конца пятёрки, не дойдя до 0,786.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1539,47</td></tr><tr><th>Стоп</th><td class="">1531,12 (риск 8,35 = 0,54%)</td></tr><tr><th>Цель 100%</th><td class="">1578,47 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1602,57 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1641,57 (+12,2 R)</td></tr></table>
+<p class="meta">сетап long-1219-1830-1220-0235 · замечен 20.12 13:18 · обновлён 20.12 14:09</p></article></section>
+<section id="done"><article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1505,81, стоп 1515,40</small></h3>
+<a class="pic" href="img/short-0102-1537-0102-1639.png?v=29981870"><img loading="lazy" src="img/short-0102-1537-0102-1639.png?v=29981870" alt="ШОРТ лимитом: 0,786 = 1505,81, стоп 1515,40"></a>
+<p class="lead">Закрыт 02.01 18:50. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1515,40 → 1470,60. Ордер стоит с 02.01 16:55.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1505,81 · 02.01 18:38</td></tr><tr><th>Стоп</th><td class="">1515,40 (риск 9,59 = 0,64%)</td></tr><tr><th>Цель 100%</th><td class="">1461,01 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1433,32 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1388,52 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1515,40</td></tr><tr><th>Что сработало</th><td class="">стоп (02.01 18:50)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-0102-1537-0102-1639 · замечен 02.01 16:55 · обновлён 02.01 18:50</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--up)">ПЛЮС +1,2 R</span> · взяты цели 100%, остаток закрыт в безубытке <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1484,44, стоп 1457,06</small></h3>
+<a class="pic" href="img/long-1222-1828-1222-2323.png?v=29981724"><img loading="lazy" src="img/long-1222-1828-1222-2323.png?v=29981724" alt="ЛОНГ лимитом: 0,786 = 1484,44, стоп 1457,06"></a>
+<p class="lead">Закрыт 02.01 16:24. Итог: <b>Вариант №1 +1,2 R</b>, <b>Вариант №2 +1,2 R</b></p>
+<p class="note">Пятёрка 1457,06 → 1585,00. Ордер стоит с 22.12 23:35.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1484,44 · 23.12 16:19</td></tr><tr><th>Стоп</th><td class="">1457,06 (риск 27,38 = 1,84%)</td></tr><tr><th>Цель 100%</th><td class="">1612,38 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1691,45 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1819,39 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">в безубытке (1484,44)</td></tr><tr><th>Что сработало</th><td class="">цель 100% (25.12 11:30), безубыток (02.01 16:24)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято +1,2 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято +1,2 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1222-1828-1222-2323 · замечен 22.12 23:35 · обновлён 02.01 16:24</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1531,31, стоп 1525,35</small></h3>
+<a class="pic" href="img/long-0102-0125-0102-0238.png?v=29981127"><img loading="lazy" src="img/long-0102-0125-0102-0238.png?v=29981127" alt="ЛОНГ лимитом: 0,786 = 1531,31, стоп 1525,35"></a>
+<p class="lead">Закрыт 02.01 06:27. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1525,35 → 1553,18. Ордер стоит с 02.01 02:55.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1531,31 · 02.01 05:59</td></tr><tr><th>Стоп</th><td class="">1525,35 (риск 5,96 = 0,39%)</td></tr><tr><th>Цель 100%</th><td class="">1559,14 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1576,34 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1604,17 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1525,35</td></tr><tr><th>Что сработало</th><td class="">стоп (02.01 06:27)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-0102-0125-0102-0238 · замечен 02.01 02:55 · обновлён 02.01 06:27</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--up)">ПЛЮС +6,8 R</span> · взяты цели 100%, 161,8%, остаток закрыт в безубытке <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1535,82, стоп 1521,63</small></h3>
+<a class="pic" href="img/long-1228-0845-1229-0443.png?v=29980813"><img loading="lazy" src="img/long-1228-0845-1229-0443.png?v=29980813" alt="ЛОНГ лимитом: 0,786 = 1535,82, стоп 1521,63"></a>
+<p class="lead">Закрыт 02.01 01:13. Итог: <b>Вариант №1 +6,8 R</b>, <b>Вариант №2 +3,1 R</b></p>
+<p class="note">Пятёрка 1521,63 → 1587,95. Ордер стоит с 29.12 04:44.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1535,82 · 29.12 16:22</td></tr><tr><th>Стоп</th><td class="">1521,63 (риск 14,19 = 0,92%)</td></tr><tr><th>Цель 100%</th><td class="">1602,14 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1643,13 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1709,45 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">в безубытке (1535,82)</td></tr><tr><th>Что сработало</th><td class="">цель 100% (31.12 00:56), цель 161,8% (31.12 02:00), безубыток (02.01 01:13)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято +6,8 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято +3,1 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1228-0845-1229-0443 · замечен 29.12 04:44 · обновлён 02.01 01:13</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1573,13, стоп 1549,48</small></h3>
+<a class="pic" href="img/long-1230-1913-1231-0224.png?v=29980756"><img loading="lazy" src="img/long-1230-1913-1231-0224.png?v=29980756" alt="ЛОНГ лимитом: 0,786 = 1573,13, стоп 1549,48"></a>
+<p class="lead">Закрыт 02.01 00:16. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1549,48 → 1660,00. Ордер стоит с 31.12 02:25.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1573,13 · 01.01 22:18</td></tr><tr><th>Стоп</th><td class="">1549,48 (риск 23,65 = 1,50%)</td></tr><tr><th>Цель 100%</th><td class="">1683,65 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1751,95 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1862,47 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1549,48</td></tr><tr><th>Что сработало</th><td class="">стоп (02.01 00:16)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1230-1913-1231-0224 · замечен 31.12 02:25 · обновлён 02.01 00:16</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1588,59, стоп 1577,31</small></h3>
+<a class="pic" href="img/long-1231-1856-0101-1807.png?v=29980638"><img loading="lazy" src="img/long-1231-1856-0101-1807.png?v=29980638" alt="ЛОНГ лимитом: 0,786 = 1588,59, стоп 1577,31"></a>
+<p class="lead">Закрыт 01.01 22:18. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1577,31 → 1630,00. Ордер стоит с 01.01 18:08.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1588,59 · 01.01 22:07</td></tr><tr><th>Стоп</th><td class="">1577,31 (риск 11,28 = 0,71%)</td></tr><tr><th>Цель 100%</th><td class="">1641,28 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1673,84 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1726,53 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1577,31</td></tr><tr><th>Что сработало</th><td class="">стоп (01.01 22:18)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1231-1856-0101-1807 · замечен 01.01 18:08 · обновлён 01.01 22:18</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1604,21, стоп 1597,19</small></h3>
+<a class="pic" href="img/long-0101-1534-0101-1807.png?v=29980627"><img loading="lazy" src="img/long-0101-1534-0101-1807.png?v=29980627" alt="ЛОНГ лимитом: 0,786 = 1604,21, стоп 1597,19"></a>
+<p class="lead">Закрыт 01.01 22:07. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1597,19 → 1630,00. Ордер стоит с 01.01 19:07.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1604,21 · 01.01 21:53</td></tr><tr><th>Стоп</th><td class="">1597,19 (риск 7,02 = 0,44%)</td></tr><tr><th>Цель 100%</th><td class="">1637,02 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1657,30 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1690,11 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1597,19</td></tr><tr><th>Что сработало</th><td class="">стоп (01.01 22:07)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-0101-1534-0101-1807 · замечен 01.01 19:07 · обновлён 01.01 22:07</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1633,48, стоп 1628,34</small></h3>
+<a class="pic" href="img/long-1231-1030-1231-1531.png?v=29978880"><img loading="lazy" src="img/long-1231-1030-1231-1531.png?v=29978880" alt="ЛОНГ лимитом: 0,786 = 1633,48, стоп 1628,34"></a>
+<p class="lead">Закрыт 31.12 17:00. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1628,34 → 1652,38. Ордер стоит с 31.12 16:59.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1633,48 · 31.12 16:59</td></tr><tr><th>Стоп</th><td class="">1628,34 (риск 5,14 = 0,31%)</td></tr><tr><th>Цель 100%</th><td class="">1657,52 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1672,38 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1696,42 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1628,34</td></tr><tr><th>Что сработало</th><td class="">стоп (31.12 17:00)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1231-1030-1231-1531 · замечен 31.12 16:59 · обновлён 31.12 17:00</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1597,38, стоп 1618,00</small></h3>
+<a class="pic" href="img/short-1227-1858-1228-0845.png?v=29977948"><img loading="lazy" src="img/short-1227-1858-1228-0845.png?v=29977948" alt="ШОРТ лимитом: 0,786 = 1597,38, стоп 1618,00"></a>
+<p class="lead">Закрыт 31.12 01:28. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1618,00 → 1521,63. Ордер стоит с 28.12 10:06.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1597,38 · 30.12 15:17</td></tr><tr><th>Стоп</th><td class="">1618,00 (риск 20,62 = 1,29%)</td></tr><tr><th>Цель 100%</th><td class="">1501,01 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1441,45 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1345,08 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1618,00</td></tr><tr><th>Что сработало</th><td class="">стоп (31.12 01:28)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1227-1858-1228-0845 · замечен 28.12 10:06 · обновлён 31.12 01:28</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1587,90, стоп 1598,36</small></h3>
+<a class="pic" href="img/short-1230-1518-1230-1913.png?v=29977916"><img loading="lazy" src="img/short-1230-1518-1230-1913.png?v=29977916" alt="ШОРТ лимитом: 0,786 = 1587,90, стоп 1598,36"></a>
+<p class="lead">Закрыт 31.12 00:56. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1598,36 → 1549,48. Ордер стоит с 30.12 19:30.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1587,90 · 30.12 23:11</td></tr><tr><th>Стоп</th><td class="">1598,36 (риск 10,46 = 0,66%)</td></tr><tr><th>Цель 100%</th><td class="">1539,02 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1508,81 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1459,93 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1598,36</td></tr><tr><th>Что сработало</th><td class="">стоп (31.12 00:56)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1230-1518-1230-1913 · замечен 30.12 19:30 · обновлён 31.12 00:56</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1574,28, стоп 1587,95</small></h3>
+<a class="pic" href="img/short-1229-0443-1229-2039.png?v=29977161"><img loading="lazy" src="img/short-1229-0443-1229-2039.png?v=29977161" alt="ШОРТ лимитом: 0,786 = 1574,28, стоп 1587,95"></a>
+<p class="lead">Закрыт 30.12 12:21. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1587,95 → 1524,08. Ордер стоит с 30.12 04:26.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1574,28 · 30.12 06:21</td></tr><tr><th>Стоп</th><td class="">1587,95 (риск 13,67 = 0,87%)</td></tr><tr><th>Цель 100%</th><td class="">1510,41 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1470,94 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1407,07 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1587,95</td></tr><tr><th>Что сработало</th><td class="">стоп (30.12 12:21)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1229-0443-1229-2039 · замечен 30.12 04:26 · обновлён 30.12 12:21</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--up)">ПЛЮС +1,2 R</span> · взяты цели 100%, остаток закрыт в безубытке <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1561,06, стоп 1566,23</small></h3>
+<a class="pic" href="img/short-1229-0942-1229-1445.png?v=29976795"><img loading="lazy" src="img/short-1229-0942-1229-1445.png?v=29976795" alt="ШОРТ лимитом: 0,786 = 1561,06, стоп 1566,23"></a>
+<p class="lead">Закрыт 30.12 06:15. Итог: <b>Вариант №1 +1,2 R</b>, <b>Вариант №2 +1,2 R</b></p>
+<p class="note">Пятёрка 1566,23 → 1542,07. Ордер стоит с 29.12 15:28.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1561,06 · 29.12 15:33</td></tr><tr><th>Стоп</th><td class="">1566,23 (риск 5,17 = 0,33%)</td></tr><tr><th>Цель 100%</th><td class="">1536,90 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1521,97 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1497,81 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">в безубытке (1561,06)</td></tr><tr><th>Что сработало</th><td class="">цель 100% (29.12 16:21), безубыток (30.12 06:15)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято +1,2 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято +1,2 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1229-0942-1229-1445 · замечен 29.12 15:28 · обновлён 30.12 06:15</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1554,02, стоп 1562,17</small></h3>
+<a class="pic" href="img/short-1229-1533-1229-2039.png?v=29976795"><img loading="lazy" src="img/short-1229-1533-1229-2039.png?v=29976795" alt="ШОРТ лимитом: 0,786 = 1554,02, стоп 1562,17"></a>
+<p class="lead">Закрыт 30.12 06:15. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1562,17 → 1524,08. Ордер стоит с 29.12 20:40.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1554,02 · 30.12 06:07</td></tr><tr><th>Стоп</th><td class="">1562,17 (риск 8,15 = 0,52%)</td></tr><tr><th>Цель 100%</th><td class="">1515,93 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1492,39 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1454,30 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1562,17</td></tr><tr><th>Что сработало</th><td class="">стоп (30.12 06:15)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1229-1533-1229-2039 · замечен 29.12 20:40 · обновлён 30.12 06:15</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--up)">ПЛЮС +6,8 R</span> · взяты цели 100%, 161,8%, остаток закрыт в безубытке <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1533,26, стоп 1528,01</small></h3>
+<a class="pic" href="img/long-1228-1255-1228-1437.png?v=29976108"><img loading="lazy" src="img/long-1228-1255-1228-1437.png?v=29976108" alt="ЛОНГ лимитом: 0,786 = 1533,26, стоп 1528,01"></a>
+<p class="lead">Закрыт 29.12 18:48. Итог: <b>Вариант №1 +6,8 R</b>, <b>Вариант №2 +3,1 R</b></p>
+<p class="note">Пятёрка 1528,01 → 1552,55. Ордер стоит с 28.12 15:05.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1533,26 · 28.12 15:36</td></tr><tr><th>Стоп</th><td class="">1528,01 (риск 5,25 = 0,34%)</td></tr><tr><th>Цель 100%</th><td class="">1557,80 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1572,97 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1597,51 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">в безубытке (1533,26)</td></tr><tr><th>Что сработало</th><td class="">цель 100% (28.12 21:23), цель 161,8% (29.12 00:30), безубыток (29.12 18:48)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято +6,8 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято +3,1 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1228-1255-1228-1437 · замечен 28.12 15:05 · обновлён 29.12 18:48</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1548,95, стоп 1544,24</small></h3>
+<a class="pic" href="img/long-1229-0907-1229-0942.png?v=29975860"><img loading="lazy" src="img/long-1229-0907-1229-0942.png?v=29975860" alt="ЛОНГ лимитом: 0,786 = 1548,95, стоп 1544,24"></a>
+<p class="lead">Закрыт 29.12 14:40. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1544,24 → 1566,23. Ордер стоит с 29.12 10:43.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1548,95 · 29.12 11:46</td></tr><tr><th>Стоп</th><td class="">1544,24 (риск 4,71 = 0,30%)</td></tr><tr><th>Цель 100%</th><td class="">1570,94 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1584,53 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1606,52 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1544,24</td></tr><tr><th>Что сработало</th><td class="">стоп (29.12 14:40)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1229-0907-1229-0942 · замечен 29.12 10:43 · обновлён 29.12 14:40</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1569,91, стоп 1565,00</small></h3>
+<a class="pic" href="img/long-1229-0313-1229-0443.png?v=29975492"><img loading="lazy" src="img/long-1229-0313-1229-0443.png?v=29975492" alt="ЛОНГ лимитом: 0,786 = 1569,91, стоп 1565,00"></a>
+<p class="lead">Закрыт 29.12 08:32. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1565,00 → 1587,95. Ордер стоит с 29.12 05:06.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1569,91 · 29.12 08:03</td></tr><tr><th>Стоп</th><td class="">1565,00 (риск 4,91 = 0,31%)</td></tr><tr><th>Цель 100%</th><td class="">1592,86 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1607,04 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1629,99 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1565,00</td></tr><tr><th>Что сработало</th><td class="">стоп (29.12 08:32)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1229-0313-1229-0443 · замечен 29.12 05:06 · обновлён 29.12 08:32</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1570,39, стоп 1583,67</small></h3>
+<a class="pic" href="img/short-1228-0206-1228-0845.png?v=29975111"><img loading="lazy" src="img/short-1228-0206-1228-0845.png?v=29975111" alt="ШОРТ лимитом: 0,786 = 1570,39, стоп 1583,67"></a>
+<p class="lead">Закрыт 29.12 02:11. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1583,67 → 1521,63. Ордер стоит с 28.12 10:06.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1570,39 · 29.12 00:30</td></tr><tr><th>Стоп</th><td class="">1583,67 (риск 13,28 = 0,85%)</td></tr><tr><th>Цель 100%</th><td class="">1508,35 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1470,01 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1407,97 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1583,67</td></tr><tr><th>Что сработало</th><td class="">стоп (29.12 02:11)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1228-0206-1228-0845 · замечен 28.12 10:06 · обновлён 29.12 02:11</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1547,66, стоп 1526,38</small></h3>
+<a class="pic" href="img/long-1224-2101-1225-1135.png?v=29974064"><img loading="lazy" src="img/long-1224-2101-1225-1135.png?v=29974064" alt="ЛОНГ лимитом: 0,786 = 1547,66, стоп 1526,38"></a>
+<p class="lead">Закрыт 28.12 08:44. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1526,38 → 1625,81. Ордер стоит с 25.12 14:03.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1547,66 · 28.12 07:43</td></tr><tr><th>Стоп</th><td class="">1526,38 (риск 21,28 = 1,37%)</td></tr><tr><th>Цель 100%</th><td class="">1647,09 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1708,54 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1807,97 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1526,38</td></tr><tr><th>Что сработало</th><td class="">стоп (28.12 08:44)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1224-2101-1225-1135 · замечен 25.12 14:03 · обновлён 28.12 08:44</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--up)">ПЛЮС +1,2 R</span> · взяты цели 100%, остаток закрыт в безубытке <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1542,70, стоп 1525,97</small></h3>
+<a class="pic" href="img/long-1224-0439-1224-1612.png?v=29974003"><img loading="lazy" src="img/long-1224-0439-1224-1612.png?v=29974003" alt="ЛОНГ лимитом: 0,786 = 1542,70, стоп 1525,97"></a>
+<p class="lead">Закрыт 28.12 07:43. Итог: <b>Вариант №1 +1,2 R</b>, <b>Вариант №2 +1,2 R</b></p>
+<p class="note">Пятёрка 1525,97 → 1604,13. Ордер стоит с 24.12 16:32.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1542,70 · 24.12 19:46</td></tr><tr><th>Стоп</th><td class="">1525,97 (риск 16,73 = 1,08%)</td></tr><tr><th>Цель 100%</th><td class="">1620,86 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1669,16 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1747,32 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">в безубытке (1542,70)</td></tr><tr><th>Что сработало</th><td class="">цель 100% (25.12 11:35), безубыток (28.12 07:43)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято +1,2 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято +1,2 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1224-0439-1224-1612 · замечен 24.12 16:32 · обновлён 28.12 07:43</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1566,12, стоп 1551,99</small></h3>
+<a class="pic" href="img/long-1226-0525-1227-1858.png?v=29973934"><img loading="lazy" src="img/long-1226-0525-1227-1858.png?v=29973934" alt="ЛОНГ лимитом: 0,786 = 1566,12, стоп 1551,99"></a>
+<p class="lead">Закрыт 28.12 06:34. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1551,99 → 1618,00. Ордер стоит с 27.12 20:33.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1566,12 · 28.12 02:33</td></tr><tr><th>Стоп</th><td class="">1551,99 (риск 14,13 = 0,90%)</td></tr><tr><th>Цель 100%</th><td class="">1632,13 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1672,92 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1738,93 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1551,99</td></tr><tr><th>Что сработало</th><td class="">стоп (28.12 06:34)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1226-0525-1227-1858 · замечен 27.12 20:33 · обновлён 28.12 06:34</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1577,65, стоп 1566,66</small></h3>
+<a class="pic" href="img/long-1227-1433-1227-1858.png?v=29973693"><img loading="lazy" src="img/long-1227-1433-1227-1858.png?v=29973693" alt="ЛОНГ лимитом: 0,786 = 1577,65, стоп 1566,66"></a>
+<p class="lead">Закрыт 28.12 02:33. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1566,66 → 1618,00. Ордер стоит с 27.12 20:33.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1577,65 · 27.12 23:35</td></tr><tr><th>Стоп</th><td class="">1566,66 (риск 10,99 = 0,70%)</td></tr><tr><th>Цель 100%</th><td class="">1628,99 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1660,72 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1712,06 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1566,66</td></tr><tr><th>Что сработало</th><td class="">стоп (28.12 02:33)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1227-1433-1227-1858 · замечен 27.12 20:33 · обновлён 28.12 02:33</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1593,55, стоп 1604,87</small></h3>
+<a class="pic" href="img/short-1225-2316-1226-0525.png?v=29972874"><img loading="lazy" src="img/short-1225-2316-1226-0525.png?v=29972874" alt="ШОРТ лимитом: 0,786 = 1593,55, стоп 1604,87"></a>
+<p class="lead">Закрыт 27.12 12:54. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1604,87 → 1551,99. Ордер стоит с 26.12 06:29.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1593,55 · 27.12 08:36</td></tr><tr><th>Стоп</th><td class="">1604,87 (риск 11,32 = 0,71%)</td></tr><tr><th>Цель 100%</th><td class="">1540,67 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1507,99 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1455,11 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1604,87</td></tr><tr><th>Что сработало</th><td class="">стоп (27.12 12:54)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1225-2316-1226-0525 · замечен 26.12 06:29 · обновлён 27.12 12:54</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1586,08, стоп 1591,19</small></h3>
+<a class="pic" href="img/short-1226-1905-1226-2331.png?v=29972616"><img loading="lazy" src="img/short-1226-1905-1226-2331.png?v=29972616" alt="ШОРТ лимитом: 0,786 = 1586,08, стоп 1591,19"></a>
+<p class="lead">Закрыт 27.12 08:36. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1591,19 → 1567,31. Ордер стоит с 27.12 00:22.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1586,08 · 27.12 08:04</td></tr><tr><th>Стоп</th><td class="">1591,19 (риск 5,11 = 0,32%)</td></tr><tr><th>Цель 100%</th><td class="">1562,20 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1547,44 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1523,56 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1591,19</td></tr><tr><th>Что сработало</th><td class="">стоп (27.12 08:36)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1226-1905-1226-2331 · замечен 27.12 00:22 · обновлён 27.12 08:36</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1571,96, стоп 1563,00</small></h3>
+<a class="pic" href="img/long-1225-1645-1225-2316.png?v=29970955"><img loading="lazy" src="img/long-1225-1645-1225-2316.png?v=29970955" alt="ЛОНГ лимитом: 0,786 = 1571,96, стоп 1563,00"></a>
+<p class="lead">Закрыт 26.12 04:55. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1563,00 → 1604,87. Ордер стоит с 26.12 00:50.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1571,96 · 26.12 03:53</td></tr><tr><th>Стоп</th><td class="">1563,00 (риск 8,96 = 0,57%)</td></tr><tr><th>Цель 100%</th><td class="">1613,83 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1639,71 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1681,58 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1563,00</td></tr><tr><th>Что сработало</th><td class="">стоп (26.12 04:55)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1225-1645-1225-2316 · замечен 26.12 00:50 · обновлён 26.12 04:55</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1587,49, стоп 1604,13</small></h3>
+<a class="pic" href="img/short-1224-1612-1224-2101.png?v=29969905"><img loading="lazy" src="img/short-1224-1612-1224-2101.png?v=29969905" alt="ШОРТ лимитом: 0,786 = 1587,49, стоп 1604,13"></a>
+<p class="lead">Закрыт 25.12 11:25. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1604,13 → 1526,38. Ордер стоит с 24.12 21:02.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1587,49 · 25.12 09:31</td></tr><tr><th>Стоп</th><td class="">1604,13 (риск 16,64 = 1,05%)</td></tr><tr><th>Цель 100%</th><td class="">1509,74 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1461,69 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1383,94 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1604,13</td></tr><tr><th>Что сработало</th><td class="">стоп (25.12 11:25)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1224-1612-1224-2101 · замечен 24.12 21:02 · обновлён 25.12 11:25</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1559,22, стоп 1589,99</small></h3>
+<a class="pic" href="img/short-1219-0915-1222-0804.png?v=29968748"><img loading="lazy" src="img/short-1219-0915-1222-0804.png?v=29968748" alt="ШОРТ лимитом: 0,786 = 1559,22, стоп 1589,99"></a>
+<p class="lead">Закрыт 24.12 16:08. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1589,99 → 1446,20. Ордер стоит с 22.12 09:39.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1559,22 · 22.12 23:04</td></tr><tr><th>Стоп</th><td class="">1589,99 (риск 30,77 = 1,97%)</td></tr><tr><th>Цель 100%</th><td class="">1415,43 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1326,57 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1182,78 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1589,99</td></tr><tr><th>Что сработало</th><td class="">стоп (24.12 16:08)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1219-0915-1222-0804 · замечен 22.12 09:39 · обновлён 24.12 16:08</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1534,03, стоп 1539,38</small></h3>
+<a class="pic" href="img/short-1223-2311-1223-2352.png?v=29968163"><img loading="lazy" src="img/short-1223-2311-1223-2352.png?v=29968163" alt="ШОРТ лимитом: 0,786 = 1534,03, стоп 1539,38"></a>
+<p class="lead">Закрыт 24.12 06:23. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1539,38 → 1514,37. Ордер стоит с 24.12 00:39.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1534,03 · 24.12 01:27</td></tr><tr><th>Стоп</th><td class="">1539,38 (риск 5,35 = 0,35%)</td></tr><tr><th>Цель 100%</th><td class="">1509,02 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1493,56 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1468,55 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1539,38</td></tr><tr><th>Что сработало</th><td class="">стоп (24.12 06:23)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1223-2311-1223-2352 · замечен 24.12 00:39 · обновлён 24.12 06:23</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1518,24, стоп 1527,80</small></h3>
+<a class="pic" href="img/short-1223-1329-1223-1619.png?v=29967724"><img loading="lazy" src="img/short-1223-1329-1223-1619.png?v=29967724" alt="ШОРТ лимитом: 0,786 = 1518,24, стоп 1527,80"></a>
+<p class="lead">Закрыт 23.12 23:04. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1527,80 → 1483,12. Ордер стоит с 23.12 16:20.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1518,24 · 23.12 20:06</td></tr><tr><th>Стоп</th><td class="">1527,80 (риск 9,56 = 0,63%)</td></tr><tr><th>Цель 100%</th><td class="">1473,56 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1445,95 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1401,27 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1527,80</td></tr><tr><th>Что сработало</th><td class="">стоп (23.12 23:04)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1223-1329-1223-1619 · замечен 23.12 16:20 · обновлён 23.12 23:04</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1509,41, стоп 1503,48</small></h3>
+<a class="pic" href="img/long-1223-0306-1223-0822.png?v=29967264"><img loading="lazy" src="img/long-1223-0306-1223-0822.png?v=29967264" alt="ЛОНГ лимитом: 0,786 = 1509,41, стоп 1503,48"></a>
+<p class="lead">Закрыт 23.12 15:24. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1503,48 → 1531,18. Ордер стоит с 23.12 09:20.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1509,41 · 23.12 14:32</td></tr><tr><th>Стоп</th><td class="">1503,48 (риск 5,93 = 0,39%)</td></tr><tr><th>Цель 100%</th><td class="">1537,11 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1554,23 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1581,93 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1503,48</td></tr><tr><th>Что сработало</th><td class="">стоп (23.12 15:24)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1223-0306-1223-0822 · замечен 23.12 09:20 · обновлён 23.12 15:24</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--up)">ПЛЮС +6,8 R</span> · взяты цели 100%, 161,8%, остаток закрыт в безубытке <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1577,39, стоп 1589,99</small></h3>
+<a class="pic" href="img/short-1219-0915-1219-1830.png?v=29966303"><img loading="lazy" src="img/short-1219-0915-1219-1830.png?v=29966303" alt="ШОРТ лимитом: 0,786 = 1577,39, стоп 1589,99"></a>
+<p class="lead">Закрыт 22.12 23:23. Итог: <b>Вариант №1 +6,8 R</b>, <b>Вариант №2 +3,1 R</b></p>
+<p class="note">Пятёрка 1589,99 → 1531,12. Ордер стоит с 20.12 13:18.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1577,39 · 20.12 14:09</td></tr><tr><th>Стоп</th><td class="">1589,99 (риск 12,60 = 0,80%)</td></tr><tr><th>Цель 100%</th><td class="">1518,52 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1482,14 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1423,27 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">в безубытке (1577,39)</td></tr><tr><th>Что сработало</th><td class="">цель 100% (20.12 15:00), цель 161,8% (21.12 14:20), безубыток (22.12 23:23)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято +6,8 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято +3,1 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1219-0915-1219-1830 · замечен 20.12 13:18 · обновлён 22.12 23:23</p></article>
+<article class="card short">
+<h3><span class="tag">ШОРТ</span> <span style="color:var(--mut)">БЕЗУБЫТОК 0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ШОРТ лимитом: 0,786 = 1511,48, стоп 1526,04</small></h3>
+<a class="pic" href="img/short-1221-0734-1221-2128.png?v=29966201"><img loading="lazy" src="img/short-1221-0734-1221-2128.png?v=29966201" alt="ШОРТ лимитом: 0,786 = 1511,48, стоп 1526,04"></a>
+<p class="lead">Закрыт 22.12 21:41. Итог: <b>Вариант №1 +0,0 R</b>, <b>Вариант №2 +0,0 R</b></p>
+<p class="note">Пятёрка 1526,04 → 1458,01. Ордер стоит с 21.12 23:05.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1511,48 · 22.12 04:11</td></tr><tr><th>Стоп</th><td class="">1526,04 (риск 14,56 = 0,96%)</td></tr><tr><th>Цель 100%</th><td class="">1443,45 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1401,41 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1333,38 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">в безубытке (1511,48)</td></tr><tr><th>Что сработало</th><td class="">безубыток (22.12 21:41)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято +0,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято +0,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап short-1221-0734-1221-2128 · замечен 21.12 23:05 · обновлён 22.12 21:41</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1470,20, стоп 1458,01</small></h3>
+<a class="pic" href="img/long-1221-2128-1222-0412.png?v=29965296"><img loading="lazy" src="img/long-1221-2128-1222-0412.png?v=29965296" alt="ЛОНГ лимитом: 0,786 = 1470,20, стоп 1458,01"></a>
+<p class="lead">Закрыт 22.12 06:36. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1458,01 → 1514,97. Ордер стоит с 22.12 06:25.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1470,20 · 22.12 06:27</td></tr><tr><th>Стоп</th><td class="">1458,01 (риск 12,19 = 0,83%)</td></tr><tr><th>Цель 100%</th><td class="">1527,16 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1562,36 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1619,32 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1458,01</td></tr><tr><th>Что сработало</th><td class="">стоп (22.12 06:36)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1221-2128-1222-0412 · замечен 22.12 06:25 · обновлён 22.12 06:36</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1500,08, стоп 1493,01</small></h3>
+<a class="pic" href="img/long-1221-0356-1221-0734.png?v=29964059"><img loading="lazy" src="img/long-1221-0356-1221-0734.png?v=29964059" alt="ЛОНГ лимитом: 0,786 = 1500,08, стоп 1493,01"></a>
+<p class="lead">Закрыт 21.12 09:59. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1493,01 → 1526,04. Ордер стоит с 21.12 07:56.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1500,08 · 21.12 09:27</td></tr><tr><th>Стоп</th><td class="">1493,01 (риск 7,07 = 0,47%)</td></tr><tr><th>Цель 100%</th><td class="">1533,11 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1553,52 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1586,55 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1493,01</td></tr><tr><th>Что сработало</th><td class="">стоп (21.12 09:59)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1221-0356-1221-0734 · замечен 21.12 07:56 · обновлён 21.12 09:59</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1521,03, стоп 1515,09</small></h3>
+<a class="pic" href="img/long-1220-2347-1221-0058.png?v=29963583"><img loading="lazy" src="img/long-1220-2347-1221-0058.png?v=29963583" alt="ЛОНГ лимитом: 0,786 = 1521,03, стоп 1515,09"></a>
+<p class="lead">Закрыт 21.12 02:03. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1515,09 → 1542,84. Ордер стоит с 21.12 01:17.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1521,03 · 21.12 02:02</td></tr><tr><th>Стоп</th><td class="">1515,09 (риск 5,94 = 0,39%)</td></tr><tr><th>Цель 100%</th><td class="">1548,78 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1565,93 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1593,68 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1515,09</td></tr><tr><th>Что сработало</th><td class="">стоп (21.12 02:03)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1220-2347-1221-0058 · замечен 21.12 01:17 · обновлён 21.12 02:03</p></article>
+<article class="card long">
+<h3><span class="tag">ЛОНГ</span> <span style="color:var(--dn)">СТОП -1,0 R</span> <small style="font-weight:400;color:var(--mut)">· план: ЛОНГ лимитом: 0,786 = 1527,45, стоп 1518,80</small></h3>
+<a class="pic" href="img/long-1220-1552-1220-2110.png?v=29963432"><img loading="lazy" src="img/long-1220-1552-1220-2110.png?v=29963432" alt="ЛОНГ лимитом: 0,786 = 1527,45, стоп 1518,80"></a>
+<p class="lead">Закрыт 20.12 23:32. Итог: <b>Вариант №1 -1,0 R</b>, <b>Вариант №2 -1,0 R</b></p>
+<p class="note">Пятёрка 1518,80 → 1559,20. Ордер стоит с 20.12 21:54.</p>
+<table class="kv"><tr><th>Вход (лимит)</th><td class="">1527,45 · 20.12 22:37</td></tr><tr><th>Стоп</th><td class="">1518,80 (риск 8,65 = 0,57%)</td></tr><tr><th>Цель 100%</th><td class="">1567,85 (+4,7 R)</td></tr><tr><th>Цель 161,8%</th><td class="">1592,82 (+7,6 R)</td></tr><tr><th>Цель 261,8%</th><td class="">1633,22 (+12,2 R)</td></tr><tr><th>Стоп сейчас</th><td class="">1518,80</td></tr><tr><th>Что сработало</th><td class="">стоп (20.12 23:32)</td></tr><tr><th>Вариант №1 (25/75)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr><tr><th>Вариант №2 (25/25/50)</th><td class="">взято -1,0 R, в рынке 0% позиции</td></tr></table>
+<p class="meta">сетап long-1220-1552-1220-2110 · замечен 20.12 21:54 · обновлён 20.12 23:32</p></article></section>
+<section id="stats"><div class="big"><div><span>Вариант №1 · 25/75</span><b class="neg">-4,0 R</b><span>35 сделок · в среднем -0,1 R · плюс 6, ноль 1, минус 28</span></div><div><span>Вариант №2 · 25/25/50</span><b class="neg">-15,3 R</b><span>35 сделок · в среднем -0,4 R · плюс 6, ноль 1, минус 28</span></div></div><h2>Прирост депозита</h2><article class="card plain"><svg viewBox="0 0 640 260" style="width:100%;max-width:920px;height:auto;display:block" role="img" aria-label="Прирост депозита по сделкам"><line x1="44" x2="626" y1="190.2" y2="190.2" stroke="var(--line)"/><text x="38" y="194.2" text-anchor="end" font-size="11" fill="var(--mut)">85</text><line x1="44" x2="626" y1="146.2" y2="146.2" stroke="var(--line)"/><text x="38" y="150.2" text-anchor="end" font-size="11" fill="var(--mut)">90</text><line x1="44" x2="626" y1="102.3" y2="102.3" stroke="var(--line)"/><text x="38" y="106.3" text-anchor="end" font-size="11" fill="var(--mut)">95</text><line x1="44" x2="626" y1="58.4" y2="58.4" stroke="var(--line)"/><text x="38" y="62.4" text-anchor="end" font-size="11" fill="var(--mut)">100</text><line x1="44" x2="626" y1="14.5" y2="14.5" stroke="var(--line)"/><text x="38" y="18.5" text-anchor="end" font-size="11" fill="var(--mut)">105</text><line x1="44" x2="626" y1="58.4" y2="58.4" stroke="var(--mut)" stroke-dasharray="5 4"/><text x="44.0" y="252" text-anchor="middle" font-size="11" fill="var(--mut)">0</text><text x="143.8" y="252" text-anchor="middle" font-size="11" fill="var(--mut)">6</text><text x="243.5" y="252" text-anchor="middle" font-size="11" fill="var(--mut)">12</text><text x="343.3" y="252" text-anchor="middle" font-size="11" fill="var(--mut)">18</text><text x="443.1" y="252" text-anchor="middle" font-size="11" fill="var(--mut)">24</text><text x="542.9" y="252" text-anchor="middle" font-size="11" fill="var(--mut)">30</text><text x="626.0" y="252" text-anchor="middle" font-size="11" fill="var(--mut)">35</text><path fill="none" stroke="#f59f00" stroke-width="2.6" stroke-linecap="round" d="M44.0,58.4 C49.5,61.3 55.1,64.3 60.6,67.2 C66.2,70.1 71.7,73.0 77.3,76.0 C82.8,78.9 88.3,81.8 93.9,84.8 C99.4,87.7 105.0,93.5 110.5,93.5 C116.1,93.5 121.6,93.5 127.1,93.5 C132.7,93.5 138.2,66.7 143.8,66.7 C149.3,66.7 154.9,72.5 160.4,75.5 C165.9,78.4 171.5,81.3 177.0,84.2 C182.6,87.2 188.1,90.1 193.7,93.0 C199.2,96.0 204.7,98.9 210.3,101.8 C215.8,104.7 221.4,107.7 226.9,110.6 C232.5,113.5 238.0,116.5 243.5,119.4 C249.1,122.3 254.6,125.2 260.2,128.2 C265.7,131.1 271.3,134.0 276.8,136.9 C282.3,139.9 287.9,142.8 293.4,145.7 C299.0,148.7 304.5,154.5 310.1,154.5 C315.6,154.5 321.1,144.3 326.7,144.3 C332.2,144.3 337.8,150.1 343.3,153.0 C348.9,156.0 354.4,158.9 359.9,161.8 C365.5,164.7 371.0,167.7 376.6,170.6 C382.1,173.5 387.7,179.4 393.2,179.4 C398.7,179.4 404.3,157.5 409.8,152.5 C415.4,147.6 420.9,142.3 426.5,142.3 C432.0,142.3 437.5,148.1 443.1,151.0 C448.6,154.0 454.2,156.9 459.7,159.8 C465.3,162.7 470.8,165.7 476.3,168.6 C481.9,171.5 487.4,174.5 493.0,177.4 C498.5,180.3 504.1,183.2 509.6,186.2 C515.1,189.1 520.7,192.0 526.2,195.0 C531.8,197.9 537.3,200.8 542.9,203.7 C548.4,206.7 553.9,212.5 559.5,212.5 C565.0,212.5 570.6,185.6 576.1,185.6 C581.7,185.6 587.2,194.4 592.7,194.4 C598.3,194.4 603.8,184.2 609.4,184.2 C614.9,184.2 620.5,190.0 626.0,193.0"/><circle cx="626.0" cy="193.0" r="4" fill="#f59f00"/><path fill="none" stroke="#2962ff" stroke-width="2.6" stroke-linecap="round" d="M44.0,58.4 C49.5,61.3 55.1,64.3 60.6,67.2 C66.2,70.1 71.7,73.0 77.3,76.0 C82.8,78.9 88.3,81.8 93.9,84.8 C99.4,87.7 105.0,93.5 110.5,93.5 C116.1,93.5 121.6,93.5 127.1,93.5 C132.7,93.5 138.2,33.5 143.8,33.5 C149.3,33.5 154.9,39.3 160.4,42.3 C165.9,45.2 171.5,48.1 177.0,51.0 C182.6,54.0 188.1,56.9 193.7,59.8 C199.2,62.8 204.7,65.7 210.3,68.6 C215.8,71.5 221.4,74.5 226.9,77.4 C232.5,80.3 238.0,83.3 243.5,86.2 C249.1,89.1 254.6,92.0 260.2,95.0 C265.7,97.9 271.3,100.8 276.8,103.7 C282.3,106.7 287.9,109.6 293.4,112.5 C299.0,115.5 304.5,121.3 310.1,121.3 C315.6,121.3 321.1,111.1 326.7,111.1 C332.2,111.1 337.8,116.9 343.3,119.8 C348.9,122.8 354.4,125.7 359.9,128.6 C365.5,131.5 371.0,134.5 376.6,137.4 C382.1,140.3 387.7,146.2 393.2,146.2 C398.7,146.2 404.3,91.9 409.8,86.1 C415.4,80.3 420.9,75.8 426.5,75.8 C432.0,75.8 437.5,81.7 443.1,84.6 C448.6,87.5 454.2,90.5 459.7,93.4 C465.3,96.3 470.8,99.3 476.3,102.2 C481.9,105.1 487.4,108.0 493.0,111.0 C498.5,113.9 504.1,116.8 509.6,119.8 C515.1,122.7 520.7,125.6 526.2,128.5 C531.8,131.5 537.3,134.4 542.9,137.3 C548.4,140.2 553.9,146.1 559.5,146.1 C565.0,146.1 570.6,86.0 576.1,86.0 C581.7,86.0 587.2,94.8 592.7,94.8 C598.3,94.8 603.8,84.5 609.4,84.5 C614.9,84.5 620.5,90.4 626.0,93.3"/><circle cx="626.0" cy="93.3" r="4" fill="#2962ff"/></svg><p style="margin:10px 0 0"><span style="white-space:nowrap"><i style="display:inline-block;width:14px;height:3px;background:#2962ff;vertical-align:middle;margin-right:6px"></i>Вариант №1: 100 R → <b>96,0 R</b></span> · <span style="white-space:nowrap"><i style="display:inline-block;width:14px;height:3px;background:#f59f00;vertical-align:middle;margin-right:6px"></i>Вариант №2: 100 R → <b>84,7 R</b></span></p><p class="note">Старт — 100 R. По горизонтали — закрытые сделки по порядку, по вертикали — депозит в R после каждой. Пунктир — стартовые 100 R. Риск в каждой сделке — 1 R, без комиссий.</p></article><h2>Что срабатывало</h2><article class="card plain"><table><tr><th>Событие</th><th>Сколько раз</th></tr><tr><td>цель 100%</td><td>6</td></tr><tr><td>цель 161,8%</td><td>3</td></tr><tr><td>цель 261,8%</td><td>0</td></tr><tr><td>безубыток</td><td>7</td></tr><tr><td>стоп</td><td>28</td></tr></table></article><h2>Закрытые сделки</h2><article class="card plain scroll"><table><tr><th>Сетап</th><th>Закрыт</th><th>Что сработало</th><th>Вариант №1</th><th>Вариант №2</th></tr><tr><td>ШОРТ short-0102-1537-0102-1639</td><td>02.01 18:50</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1222-1828-1222-2323</td><td>02.01 16:24</td><td>цель 100%, безубыток</td><td>+1,2 R</td><td>+1,2 R</td></tr><tr><td>ЛОНГ long-0102-0125-0102-0238</td><td>02.01 06:27</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1228-0845-1229-0443</td><td>02.01 01:13</td><td>цель 100%, цель 161,8%, безубыток</td><td>+6,8 R</td><td>+3,1 R</td></tr><tr><td>ЛОНГ long-1230-1913-1231-0224</td><td>02.01 00:16</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1231-1856-0101-1807</td><td>01.01 22:18</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-0101-1534-0101-1807</td><td>01.01 22:07</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1231-1030-1231-1531</td><td>31.12 17:00</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ШОРТ short-1227-1858-1228-0845</td><td>31.12 01:28</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ШОРТ short-1230-1518-1230-1913</td><td>31.12 00:56</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ШОРТ short-1229-0443-1229-2039</td><td>30.12 12:21</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ШОРТ short-1229-0942-1229-1445</td><td>30.12 06:15</td><td>цель 100%, безубыток</td><td>+1,2 R</td><td>+1,2 R</td></tr><tr><td>ШОРТ short-1229-1533-1229-2039</td><td>30.12 06:15</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1228-1255-1228-1437</td><td>29.12 18:48</td><td>цель 100%, цель 161,8%, безубыток</td><td>+6,8 R</td><td>+3,1 R</td></tr><tr><td>ЛОНГ long-1229-0907-1229-0942</td><td>29.12 14:40</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1229-0313-1229-0443</td><td>29.12 08:32</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ШОРТ short-1228-0206-1228-0845</td><td>29.12 02:11</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1224-2101-1225-1135</td><td>28.12 08:44</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1224-0439-1224-1612</td><td>28.12 07:43</td><td>цель 100%, безубыток</td><td>+1,2 R</td><td>+1,2 R</td></tr><tr><td>ЛОНГ long-1226-0525-1227-1858</td><td>28.12 06:34</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1227-1433-1227-1858</td><td>28.12 02:33</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ШОРТ short-1225-2316-1226-0525</td><td>27.12 12:54</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ШОРТ short-1226-1905-1226-2331</td><td>27.12 08:36</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1225-1645-1225-2316</td><td>26.12 04:55</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ШОРТ short-1224-1612-1224-2101</td><td>25.12 11:25</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ШОРТ short-1219-0915-1222-0804</td><td>24.12 16:08</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ШОРТ short-1223-2311-1223-2352</td><td>24.12 06:23</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ШОРТ short-1223-1329-1223-1619</td><td>23.12 23:04</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1223-0306-1223-0822</td><td>23.12 15:24</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ШОРТ short-1219-0915-1219-1830</td><td>22.12 23:23</td><td>цель 100%, цель 161,8%, безубыток</td><td>+6,8 R</td><td>+3,1 R</td></tr><tr><td>ШОРТ short-1221-0734-1221-2128</td><td>22.12 21:41</td><td>безубыток</td><td>+0,0 R</td><td>+0,0 R</td></tr><tr><td>ЛОНГ long-1221-2128-1222-0412</td><td>22.12 06:36</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1221-0356-1221-0734</td><td>21.12 09:59</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1220-2347-1221-0058</td><td>21.12 02:03</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr><tr><td>ЛОНГ long-1220-1552-1220-2110</td><td>20.12 23:32</td><td>стоп</td><td>-1,0 R</td><td>-1,0 R</td></tr></table></article><h2>В работе (ещё не закрыты)</h2><article class="card plain scroll"><table><tr><th>Сетап</th><th>Что сработало</th><th>Вариант №1 уже взято</th><th>Вариант №2 уже взято</th></tr><tr><td>ЛОНГ long-1218-0340-1219-0915</td><td>цель 100%</td><td>+1,2 R</td><td>+1,2 R</td></tr></table></article><h2>Счётчик сетапов</h2><article class="card plain"><table><tr><td>в работе</td><td>1</td></tr><tr><td>потенциальных</td><td>0</td></tr><tr><td>снято без входа</td><td>99</td></tr><tr><td>отработало</td><td>35</td></tr><tr><td>из них не взято: до стопа меньше 0,3% от цены входа</td><td>21</td></tr></table><p class="note">Правило всех стратегий (владелец, 26.12.2026): сделки, где ход цены до стопа меньше 0,3% от цены входа, не берутся и в итог не входят.</p><p class="meta">Архив ведётся с 20.12.2026 (у лаборатории — с 24.12.2026).</p></article></section>
+<section id="rules"><article class="card plain"><h3>Чем #9 отличается от #3</h3><p class="lead">Всё как в «Alpha #3», только лимитный ордер стоит на откате 0,786 пятёрки вместо 0,618 (владелец, 26.12.2026).</p>
+<table class="kv"><tr><th>Вход</th><td>Лимитный ордер на уровне 0,786 отката найденной пятёрки. Вход засчитан, когда минутная свеча коснулась уровня.</td></tr>
+<tr><th>Стоп</th><td>За началом пятёрки.</td></tr>
+<tr><th>Остальное как в #3</th><td>Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки от точки входа.</td></tr>
+<tr><th>Когда входа нет</th><td>Цена до касания 0,786 ушла дальше конца пятёрки. Если пятёрка замечена поздно и цена уже прошла 0,786, но не дошла до стопа — вход сразу по рынку (пометка «по рынку»). Или до стопа меньше 0,3% от цены входа (общее правило всех стратегий).</td></tr></table>
+<p class="note">Пятёрки находит тот же взгляд, что и в «Alpha #1». Остальное считает арифметика по минутным свечам, без комиссий.</p></article></section>
+<section id="about"><article class="card plain"><h3>Как работает стратегия</h3><p class="lead">Схема на примере лонга, для шорта всё зеркально. Цены условные.</p><canvas id="vid" style="width:100%;max-width:920px;display:block;border-radius:10px;border:1px solid var(--line)"></canvas><p id="vcap" style="min-height:4.4em;font-size:17px;line-height:1.4;margin:14px 0 10px;max-width:920px"></p><p><button id="vre" style="font:inherit;font-weight:600;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer">⟲ Сначала</button> <button id="vpa" style="font:inherit;font-weight:600;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer">Пауза</button></p></article><article class="card plain"><h3>Кратко</h3><p class="lead" style="max-width:920px">Как #3, но лимитный ордер стоит на глубоком откате 0,786 пятёрки вместо 0,618. Стоп — за началом пятёрки.</p><p class="note" style="max-width:920px">Безубыток — когда цена прошла конец пятёрки. Цели — 100%, 161,8% и 261,8% длины пятёрки. Сделки, где до стопа меньше 0,3% от цены входа, не берём.</p></article><script>
+(function(){var S={"path": [[0, 10], [8, 30], [12, 20], [24, 60], [29, 48], [38, 70], [46, 50], [50, 58], [60, 22.8], [67, 42], [71, 35], [82, 72], [86, 64], [97, 86]], "cols": [[38, "#f23645"], [60, "#2962ff"], [100, "#089981"]], "labels": [[8, 30, "i", "#f23645", 1], [12, 20, "ii", "#f23645", -1], [24, 60, "iii", "#f23645", 1], [29, 48, "iv", "#f23645", -1], [38, 70, "v", "#f23645", 1]], "hl": [{"y": 22.8, "from": 38, "x0": 38, "to": 60, "text": "лимит на 0,786", "color": "#2962ff", "dash": 1}, {"y": 22.8, "from": 60, "x0": 38, "to": 81.4, "text": "вход", "color": "#2962ff"}, {"y": 9, "from": 38, "x0": 0, "to": 81.4, "text": "стоп", "color": "#f23645"}, {"y": 22.8, "from": 81.4, "x0": 38, "text": "стоп в безубытке", "color": "#f23645"}, {"y": 70, "from": 38, "x0": 38, "text": "конец пятёрки", "color": "#8a94a6", "dash": 1}, {"y": 82.8, "from": 60, "x0": 60, "text": "цель 100%", "color": "#089981"}], "caps": [[0, "<b>Шаг 1.</b> Ждём пятёрку волн по тренду: i – ii – iii – iv – v."], [38, "<b>Шаг 2.</b> Пятёрка закончилась. Сразу ставим лимитный ордер на глубоком откате 0,786. Стоп — за началом пятёрки."], [60, "<b>Вход.</b> Цена откатила до 0,786 — ордер исполнился. Стоп совсем рядом, за началом пятёрки."], [81.4, "<b>Безубыток.</b> Цена прошла конец пятёрки — стоп переносим на цену входа."], [95.4, "<b>Цель.</b> Первая цель — длина пятёрки от точки входа. Дальше цели 161,8% и 261,8%."]]},c=document.getElementById('vid'),cap=document.getElementById('vcap'),re=document.getElementById('vre'),pa=document.getElementById('vpa');
+if(!c||!c.getContext)return;var g=c.getContext('2d'),x=0,hold=0,last=0,ci=-1,run=false,started=false,W=0,H=0;
+function v(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function size(){var w=c.clientWidth;if(!w)return false;var d=window.devicePixelRatio||1;W=w;H=Math.round(w*(w<560?0.72:0.56));c.style.height=H+'px';c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);return true}
+function yAt(t){var p=S.path;for(var i=1;i<p.length;i++)if(t<=p[i][0]){var a=p[i-1],b=p[i];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}return p[p.length-1][1]}
+function draw(){if(!W&&!size())return;var sm=W<560,PL=10,PR=sm?92:132,PT=16,PB=14,f=sm?11:13,ink=v('--ink'),line=v('--line');
+ function X(t){return PL+t/100*(W-PL-PR)}function Y(y){return H-PB-y/116*(H-PT-PB)}
+ g.clearRect(0,0,W,H);g.fillStyle=v('--card');g.fillRect(0,0,W,H);g.lineWidth=1;g.strokeStyle=line;g.setLineDash([]);
+ for(var i=1;i<6;i++){g.beginPath();g.moveTo(PL,Y(i*20));g.lineTo(W-PR,Y(i*20));g.stroke()}
+ (S.bands||[]).forEach(function(b){if(x<b.from)return;g.globalAlpha=.13;g.fillStyle=b.color;g.fillRect(X(b.x1),Y(b.y2),X(b.x2)-X(b.x1),Y(b.y1)-Y(b.y2));g.globalAlpha=1;
+  g.fillStyle=b.color;g.font='600 '+f+'px system-ui,sans-serif';g.textAlign='right';g.fillText(b.text,X(b.x2)-5,Y(b.y2)+f+4)});
+ (S.hl||[]).forEach(function(h){if(x<h.from||(h.to!=null&&x>=h.to))return;g.strokeStyle=h.color;g.lineWidth=h.dash?1.2:2;g.setLineDash(h.dash?[5,4]:[]);
+  g.beginPath();g.moveTo(X(h.x0),Y(h.y));g.lineTo(W-PR+4,Y(h.y));g.stroke();g.setLineDash([]);g.fillStyle=h.color;g.font='600 '+f+'px system-ui,sans-serif';g.textAlign='left';g.fillText(h.text,W-PR+8,Y(h.y)+4)});
+ (S.lines||[]).forEach(function(l){if(x<l.from)return;var p=l.p;g.strokeStyle=l.color;g.lineWidth=2;g.beginPath();g.moveTo(X(p[0]),Y(p[1]));g.lineTo(X(p[2]),Y(p[3]));g.stroke();
+  g.fillStyle=l.color;g.font='600 '+f+'px system-ui,sans-serif';g.textAlign='left';g.fillText(l.text,X(p[2])+4,Y(p[3])+4)});
+ var p=S.path;g.lineWidth=sm?2.2:2.8;g.lineJoin='round';g.lineCap='round';
+ for(var i=1;i<p.length;i++){var a=p[i-1],b=p[i];if(x<=a[0])break;var e=x<b[0]?[x,yAt(x)]:b,col=ink;for(var k=0;k<S.cols.length;k++)if(b[0]<=S.cols[k][0]){col=S.cols[k][1];break}
+  g.strokeStyle=col;g.beginPath();g.moveTo(X(a[0]),Y(a[1]));g.lineTo(X(e[0]),Y(e[1]));g.stroke()}
+ (S.labels||[]).forEach(function(l){if(x<l[0])return;var s=l[5]?f-1:f+3;g.font=(l[5]?'600 ':'700 ')+s+'px system-ui,sans-serif';g.fillStyle=l[3];g.textAlign='center';g.fillText(l[2],X(l[0]),Y(l[1])+(l[4]>0?-8:s+6))});
+ g.fillStyle=ink;g.beginPath();g.arc(X(x),Y(yAt(x)),sm?4:5,0,7);g.fill()}
+function step(t){if(!run)return;var dt=last?Math.min(.25,(t-last)/1000):0;last=t;
+ if(hold>0)hold-=dt;else{x+=dt*8;var n=S.caps[ci+1];if(n&&x>=n[0]){ci++;x=Math.max(n[0],0);cap.innerHTML=n[1];hold=ci?3.4:1.4}}
+ if(x>=100){x=100;run=false;pa.style.display='none';re.textContent='▶ Смотреть ещё раз'}
+ draw();if(run)requestAnimationFrame(step)}
+function play(){if(!size())return;started=true;x=0;ci=-1;hold=0;last=0;run=true;pa.style.display='';pa.textContent='Пауза';re.textContent='⟲ Сначала';requestAnimationFrame(step)}
+re.onclick=play;pa.onclick=function(){if(x>=100)return;run=!run;pa.textContent=run?'Пауза':'Дальше';if(run){last=0;requestAnimationFrame(step)}};
+window.addEventListener('resize',function(){if(size())draw()});
+if('IntersectionObserver' in window)new IntersectionObserver(function(e){if(e[0].isIntersecting&&!started)play()},{threshold:.3}).observe(c);else play();
+})();
+</script></section>
+</main><footer>Монитор ордера не ставит. R считается по свечам 1m по заданным правилам, без комиссий. Это журнал сетапов, не совет.</footer>
+<script>
+var bs=document.querySelectorAll('nav button'),ss=document.querySelectorAll('main section');
+function go(id){var ok=false;ss.forEach(function(s){var on=s.id==id;s.classList.toggle('on',on);ok=ok||on});
+ if(!ok){id='work';ss[0].classList.add('on')}bs.forEach(function(b){b.classList.toggle('on',b.dataset.t==id)});}
+bs.forEach(function(b){b.onclick=function(){history.replaceState(null,'','#'+b.dataset.t);go(b.dataset.t);window.scrollTo(0,0)}});
+go((location.hash||'#work').slice(1));
+var hl=document.getElementById('hl'),built=+hl.dataset.t,base=+hl.dataset.s;
+function tick(){var m=Math.floor((Date.now()-built)/60000),lvl=base,site=document.getElementById('site'),sd=document.getElementById('sited');
+ var t=m<1?'только что':m<60?m+' мин назад':Math.floor(m/60)+' ч '+(m%60)+' мин назад',sl=m<=50?0:m<=120?1:2;
+ site.textContent=(sl==2?'не обновляется: ':sl==1?'обновление задерживается: ':'обновляется примерно каждые 15 минут · ')+'последнее обновление '+t;sd.className='dot s'+sl;if(sl>lvl)lvl=sl;
+ hl.className='hl s'+lvl;document.getElementById('hlt').textContent=lvl==0?'Все системы работают':lvl==1?'Есть замечание':'Есть сбой';
+ document.getElementById('hla').textContent='обновлено '+t+(sl==2?' — данные на странице старые':'');}
+tick();setInterval(tick,30000);
+</script></body></html>
